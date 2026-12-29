@@ -19,7 +19,7 @@ Reminders appear without pausing, stopping, or changing Claude's current task an
 At the prompt of a Claude Code terminal session, run:
 
 ```text
-/plugin install fitloop --marketplace <owner>/<repo>
+/plugin install fitloop --marketplace Kapilbindal1/fitloop_plugin
 ```
 
 Then follow the prompts:
@@ -32,14 +32,14 @@ When finished, Claude Code reports that `fitloop` is installed and active.
 ### From a shell
 
 ```bash
-claude plugin install fitloop --marketplace <owner>/<repo>
+claude plugin install fitloop --marketplace Kapilbindal1/fitloop_plugin
 ```
 
 ### Claude desktop app
 
 The `/plugin` slash command does not run in the desktop app. Instead:
 1. Click **`+`** next to the prompt box.
-2. Choose **Plugins** → **Add marketplace** and enter `<owner>/<repo>`.
+2. Choose **Plugins** → **Add marketplace** and enter `Kapilbindal1/fitloop_plugin`.
 3. Choose **Add plugin** and select **FitLoop**.
 
 (Installing FitLoop at the user scope from a terminal also loads it in local sessions started by the desktop app.)
