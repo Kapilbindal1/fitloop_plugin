@@ -1,0 +1,113 @@
+[
+  {
+    "check": "buildability",
+    "id": "EXER-T001",
+    "line": "Install the plugin from the local folder as a marketplace. Check the name shown, change the interval, and time the next reminder.",
+    "why": "This step is the TRD's stated way to settle 'the plugin hears a change made in the settings menu when it is installed, not loaded from a folder' (Could Not Verify). The bundled plugin reference (2.1.358, reference.md, 'Developing one', about line 134) says a plugin whose marketplace is a folder, with a relative source such as './', is read from that folder itself, never from the copy 'claude plugin install' made. A GitHub install runs the copy. The step therefore does not exercise the installed-copy case, and a pass would not answer the question or D8's concern.",
+    "action": "check-reasoning",
+    "confidence": "high"
+  },
+  {
+    "check": "omission",
+    "source_ref": "docs/PRD/exercise-reminder-plugin.md section 6, rows AC-F1.3 and AC-F3.3: 'Automated test + manual'",
+    "why": "EXER-T001 and TRD section 4.6 have no step that closes or restarts a session and checks that the countdown and the rotation carry on, and EXER-T001 lists neither AC-F1.3 nor AC-F3.3. No other task performs the manual check the PRD names for these two criteria.",
+    "action": "add-back",
+    "confidence": "high"
+  },
+  {
+    "check": "dependency",
+    "id": "EXER-T001",
+    "line": "Dependencies: EXER-B003, EXER-D001",
+    "why": "Pair EXER-T001 -> EXER-D001: nothing in section 4.6 or in EXER-T001's acceptance criteria reads plugins/fitloop/README.md or any other file EXER-D001 creates. The EXER-B003 edge is real (register.ts). The extra edge costs no wave today, because EXER-D001 runs alongside EXER-B003.",
+    "action": "drop-dependency",
+    "confidence": "medium"
+  },
+  {
+    "check": "dependency",
+    "id": "EXER-I001",
+    "line": "Dependencies: EXER-T001",
+    "why": "Pair EXER-I001 -> EXER-T001: EXER-I001 consumes no file, schema or export that EXER-T001 creates (it copies plugins/fitloop/ and edits the README). The edge is a release gate, which section 5.3 states on purpose (test before publishing). It costs no wave, since EXER-I001 is deferred on OQ-2.",
+    "action": "confirm-wanted",
+    "confidence": "low"
+  },
+  {
+    "check": "consistency",
+    "id": "EXER-I001",
+    "line": "For a separate repository, copy the folder as it is.",
+    "why": "After the copy there are two READMEs and two copies of the source. EXER-T002 says 'Any step that needed outside help is fixed in the README' and checks the install from GitHub, but no task says which copy is canonical or pushes a fix to the published repository. A fix made in plugins/fitloop/README.md here would never reach the other computer.",
+    "action": "pick-one",
+    "confidence": "medium"
+  },
+  {
+    "check": "buildability",
+    "id": "EXER-T002",
+    "line": "Agent: @verify-app (Session 4B)",
+    "why": "The task needs a second computer that has never had the plugin. verification.md section 1 lists no such environment and an agent in this checkout has no way to operate one, so dispatching it to verify-app (for example with --include-deferred) cannot perform it. A person has to run the README steps and hand back what they saw.",
+    "action": "confirm-wanted",
+    "confidence": "medium"
+  },
+  {
+    "check": "buildability",
+    "id": "EXER-P001",
+    "line": "and the `interval_minutes` setting (D7), titled \"Minutes between reminders\"",
+    "why": "TRD section 3.4 gives the setting a type, default and title only. Claude Code 2.1.358 also requires a description on every userConfig field: `claude plugin validate` on a manifest built as specified exits 1 with `userConfig.interval_minutes.description: Invalid input: expected string, received undefined` (ran on a throwaway copy, 2026-12-29). The manifest cannot pass EXER-P001's acceptance, with or without --strict, as written.",
+    "action": "unbuildable",
+    "confidence": "high"
+  },
+  {
+    "check": "buildability",
+    "id": "EXER-P001",
+    "line": "`claude plugin validate --strict plugins/fitloop` passes",
+    "why": "TRD section 3.4 lists plugin.json as name, displayName, version, engines and the setting, and gives marketplace.json only its one plugin with source `./`. Under --strict three warnings then fail the run (ran, 2.1.358): marketplace `No marketplace description provided`, plugin.json `No description provided` and `No author information provided`. All three fields are needed; with them the run passes.",
+    "action": "unbuildable",
+    "confidence": "high"
+  },
+  {
+    "check": "consistency",
+    "id": "EXER-B002",
+    "line": "A `countFrom` in the future means the computer's clock was moved back. The adapter restarts the countdown from now through the same conditional write, without showing a reminder.",
+    "why": "This timing decision is assigned to register.ts, while section 2.2 says schedule.ts holds every timing decision and section 1.1 says deciding is a plain function. No signature in section 3.2 covers it, the 80% coverage floor (QO-1) measures only reminder.ts and schedule.ts, and neither EXER-B002's nor EXER-B003's acceptance criteria names it, so nothing tests it.",
+    "action": "pick-one",
+    "confidence": "high"
+  },
+  {
+    "id": "EXER-P001",
+    "check": "buildability",
+    "action": "unbuildable",
+    "confidence": "high",
+    "line": "`claude plugin validate --strict plugins/fitloop` passes.",
+    "why": "Cannot pass with only the manifest fields listed in TRD section 3.4. Tried on 2.1.358 with a throwaway plugin: --strict fails on the warning 'author: No author information provided' (plugin.json) and, with a marketplace.json beside it, on 'No marketplace description provided'. Adding plugin.json `author` and marketplace.json `description` made it pass. Section 3.4 names neither. EXER-B003 repeats the same acceptance criterion."
+  },
+  {
+    "id": "EXER-B003",
+    "check": "buildability",
+    "action": "check-reasoning",
+    "confidence": "medium",
+    "line": "| `session.end` | Marks this session's record closed |",
+    "why": "`/clear` and resume raise `session.end` while the process goes on under a new session id, and no `session.start` follows (claude-code.d.ts, SessionEndInput.reason: \"`clear` is how a hook sees a `/clear`\"). Section 3.3 treats every session end alike and has no rule for carrying on: an adapter that stops its timer or keeps a closed flag stops reminding after `/clear`, and one that caches the id keeps writing the old record. The 5-second timer itself keeps firing after a clear (tried in the test kit), so it is buildable once the rule is stated."
+  },
+  {
+    "id": "D6",
+    "check": "consistency",
+    "action": "check-reasoning",
+    "confidence": "low",
+    "line": "A record older than 45 seconds, or marked closed, is ignored",
+    "why": "The same row says the newest record tells how long Claude Code has been closed, and section 3.2 `scheduleOnJoin` compares that record's age with the interval. That record is normally closed and older than 45 seconds. If it is ignored as written, `lastSeenAt` is undefined and every reopen restarts the countdown, against AC-F1.3. The 'ignored' rule can only apply to choosing which session shows a reminder."
+  },
+  {
+    "id": "EXER-T001",
+    "check": "dependency",
+    "action": "drop-dependency",
+    "confidence": "medium",
+    "line": "EXER-T001 depends on EXER-B003, EXER-D001",
+    "why": "The EXER-T001 -> EXER-D001 edge: none of the eight steps in section 4.6 reads or uses the README, T001 does not serve AC-F4.5 (the README criterion), and its only output is the report file. EXER-B003 is the only thing it consumes. No wave is saved today, because D001 runs alongside B003."
+  },
+  {
+    "check": "buildability",
+    "id": "EXER-P001",
+    "line": "`pnpm lint` and `pnpm format:check` pass",
+    "why": "Both already fail on main at c35e49a, before any plugin file exists (ran 2026-12-29): `pnpm lint` reports 5 unused-variable errors in apps/worker/src/processors/account-export.spec.ts and apps/worker/test/account-export.spec.ts, and `pnpm format:check` flags apps/worker/src/export/pdf.ts and apps/worker/src/processors/account-export.ts. The files are committed and unmodified. EXER-P001 cannot meet this criterion without editing worker code that is outside the task; it can only be met as 'no new lint or format failures from plugins/fitloop'.",
+    "action": "pick-one",
+    "confidence": "high"
+  }
+]

@@ -1,0 +1,56 @@
+{
+  "marketplace_add": {
+    "exit": 0,
+    "output": "Adding marketplace\u2026\u2714 Successfully added marketplace: fitloop (declared in user settings)"
+  },
+  "plugin_install_local": {
+    "exit": 0,
+    "output": "Installing plugin \"fitloop@fitloop\"...\u2714 Successfully installed plugin: fitloop@fitloop (scope: local)\n1 userConfig option not yet set \u2014 run /plugin configure fitloop@fitloop in Claude Code, or pass --config KEY=VALUE.\n\u26a0 Review what fitloop@fitloop can do:\n  \u276f A hook may approve or rewrite every tool call before you're asked\n    Couldn't check what this hook does\n  To see all permissions, run `claude plugin details fitloop@fitloop`.\n  To turn this plugin off, run `claude plugin disable fitloop@fitloop`."
+  },
+  "plugin_list_while_installed": "Installed plugins:\n\n  \u276f fitloop@fitloop\n    Version: 0.1.0\n    Read from: /home/innow8/fitloop_plugin\n    Scope: local\n    Status: \u2714 enabled\n\n  \u276f hostinger@claude-plugins-official\n    Version: 1.2.0\n    Scope: user\n    Status: \u2714 enabled\n\nSynced from claude.ai:\n\n  \u276f divvy@synced\n    Version: 2026.10.28-g0771456\n    Path: /home/innow8/.claude/plugins/synced/52abceab-4098-46cb-ab8f-5222046b3b7b_ac2f6b10-bdef-492a-8422-3fdba305d539/divvy\n    Status: \u2714 loaded\n\nBuilt-in plugins:\n\n  \u276f cc-plugin-agents-md@builtin\n    Status: \u2714 enabled\n\n  \u276f cc-plugin-flag-gate@builtin\n    Status: \u2714 enabled\n\n  \u276f cc-plugin-flag@builtin\n    Status: \u2714 enabled\n\n  \u276f cc-plugin-plugin-authoring@builtin\n    Status: \u2714 enabled\n\n  \u276f cc-plugin-privacy@builtin\n    Status: \u2714 enabled\n\n  \u276f cc-plugin-telemetry@builtin\n    Status: \u2714 enabled\n\n  \u276f cc-plugin-verbs@builtin\n    Status: \u2714 enabled\n\n  \u276f cc-plugin-you-should-know@builtin\n    Status: \u2718 disabled",
+  "marketplace_list_while_installed": "Configured marketplaces:\n\n  \u276f anthropic-plugin-directory\n    Source: Built in (Anthropic Directory)\n\n  \u276f claude-plugins-official\n    Source: GitHub (anthropics/claude-plugins-official)\n\n  \u276f fitloop\n    Source: Folder (/home/innow8/fitloop_plugin)\n\nFrom claude.ai:\n\n  \u276f claudeai-my-uploads (listed as \"My Uploads\") \u2014 hosted on claude.ai, your uploads \u00b7 not added\n    Add: claude plugin marketplace add --claudeai claudeai-my-uploads\n\n  \u276f claudeai-claude-science (listed as \"Claude Science\") \u2014 hosted on claude.ai, claude.ai \u00b7 not added\n    Add: claude plugin marketplace add --claudeai claudeai-claude-science\n\n  \u276f (no CLI name) \u00b7 listed as \"Anthropic Directory\" (browse on claude.ai)",
+  "config_search_snippet": [
+    "FitLoopMinutes between reminders \u00b7 fitloop  45 \u203a  \u2193 to navigate \u00b7 \u2191 to switch tabs \u00b7 esc to clear"
+  ],
+  "stores_after_config": {
+    "fitloop_fitloop-e56be020e2d9.json": {
+      "interval": 1,
+      "schedule": {
+        "countFrom": 1798546551903,
+        "next": 0
+      },
+      "session:2a52d9c2-352e-4a49-a240-77411daf014e": {
+        "focus": "unknown",
+        "lastUsedAt": 1798546551903,
+        "lastSeenAt": 1798546564360,
+        "isOpen": true
+      }
+    }
+  },
+  "toast_elapsed_after_config_s": 47.01,
+  "toast_lines": [
+    "\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's t\u2026\u2502 rolls \u2026\u2502 https:\u2026\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for e\u2502 rolls (2 min)\u2502 https://fitloop\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for exercise! \u2502 rolls (2 min)\u2502 https://fitloop.whitena\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for exercise! Seated sh\u2502 rolls (2 min)\u2502 https://fitloop.whitenapp.cloud R\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502 fitloop        \u2502\u2502 It's time for exercise! Seated shoulder  \u2502\u2502 rolls (2 min)        \u2502\u2502 https://fitloop.whitenapp.cloud Roll  y\u2026 \u2502\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f"
+  ],
+  "stores_after_toast": {
+    "fitloop_fitloop-e56be020e2d9.json": {
+      "interval": 1,
+      "schedule": {
+        "countFrom": 1798546614372,
+        "next": 1
+      },
+      "session:2a52d9c2-352e-4a49-a240-77411daf014e": {
+        "focus": "unknown",
+        "lastUsedAt": 1798546551903,
+        "lastSeenAt": 1798546609371,
+        "isOpen": true
+      }
+    }
+  },
+  "cleanup": {
+    "uninstall_exit": 0,
+    "marketplace_remove_exit": 0,
+    "settings_identical_to_before": true,
+    "plugin_list_after": "Installed plugins:\n\n  \u276f hostinger@claude-plugins-official\n    Version: 1.2.0\n    Scope: user\n    Status: \u2714 enabled\n\nSynced from claude.ai:\n\n  \u276f divvy@synced\n    Version: 2026.10.28-g0771456\n    Path: /home/innow8/.claude/plugins/synced/52abceab-4098-46cb-ab8f-5222046b3b7b_ac2f6b10-bdef-492a-8422-3fdba305d539/divvy\n    Status: \u2714 loaded\n\nBuilt-in plugins:\n\n  \u276f cc-plugin-agents-md@builtin\n    Status: \u2714 enabled\n\n  \u276f cc-plugin-flag-gate@builtin\n    Status: \u2714 enabled\n\n  \u276f cc-plugin-flag@builtin\n    Status: \u2714 enabled\n\n  \u276f cc-plugin-plugin-authoring@builtin\n    Status: \u2714 enabled\n\n  \u276f cc-plugin-privacy@builtin\n    Status: \u2714 enabled\n\n  \u276f cc-plugin-telemetry@builtin\n    Status: \u2714 enabled\n\n  \u276f cc-plugin-verbs@builtin\n    Status: \u2714 enabled\n\n  \u276f cc-plugin-you-should-know@builtin\n    Status: \u2718 disabled",
+    "marketplace_list_after": "Configured marketplaces:\n\n  \u276f anthropic-plugin-directory\n    Source: Built in (Anthropic Directory)\n\n  \u276f claude-plugins-official\n    Source: GitHub (anthropics/claude-plugins-official)\n\nFrom claude.ai:\n\n  \u276f claudeai-my-uploads (listed as \"My Uploads\") \u2014 hosted on claude.ai, your uploads \u00b7 not added\n    Add: claude plugin marketplace add --claudeai claudeai-my-uploads\n\n  \u276f claudeai-claude-science (listed as \"Claude Science\") \u2014 hosted on claude.ai, claude.ai \u00b7 not added\n    Add: claude plugin marketplace add --claudeai claudeai-claude-science\n\n  \u276f (no CLI name) \u00b7 listed as \"Anthropic Directory\" (browse on claude.ai)"
+  }
+}

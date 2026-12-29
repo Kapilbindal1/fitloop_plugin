@@ -1,0 +1,23 @@
+[17:37:45] === Part A: Two simultaneous sessions with simulated focus codes ===
+[17:37:55] Sending simulated focus-in (\x1b[I) to Session A and focus-out (\x1b[O) to Session B
+[17:38:01] Store after focus codes: {"interval": 1, "schedule": {"countFrom": 1798546066122, "next": 0}, "session:3cc1197a-f932-4c2a-83e3-6644c62c4a81": {"focus": "focused", "lastUsedAt": 1798546066122, "lastSeenAt": 1798546075732, "isOpen": true}, "session:f8a7e803-70e1-4def-948e-6ed77ec1970f": {"focus": "blurred", "lastUsedAt": 1798546066274, "lastSeenAt": 1798546075732, "isOpen": true}}
+[17:38:47] Session A saw toast at +46.02s
+[17:38:47] Store advanced to next=1 at +46.02s
+[17:38:53] Part A1 summary: A toasts=1, B toasts=0
+[17:38:53] Blurring Session A (both A and B now blurred) and waiting 75s past due time
+[17:38:57] Store while both blurred: {"interval": 1, "schedule": {"countFrom": 1798546126136, "next": 1}, "session:3cc1197a-f932-4c2a-83e3-6644c62c4a81": {"focus": "blurred", "lastUsedAt": 1798546066122, "lastSeenAt": 1798546133752, "isOpen": true}, "session:f8a7e803-70e1-4def-948e-6ed77ec1970f": {"focus": "blurred", "lastUsedAt": 1798546066274, "lastSeenAt": 1798546136295, "isOpen": true}}
+[17:40:09] After 72s blurred: A toasts=1, B toasts=0, store next=1
+[17:40:09] Sending simulated focus-in (\x1b[I) to Session B
+[17:40:10] Session B showed waiting reminder 0.4s after focus-in!
+[17:40:14] Store right after Session B claim: {"interval": 1, "schedule": {"countFrom": 1798546209764, "next": 2}, "session:3cc1197a-f932-4c2a-83e3-6644c62c4a81": {"focus": "blurred", "lastUsedAt": 1798546066122, "lastSeenAt": 1798546211154, "isOpen": true}, "session:f8a7e803-70e1-4def-948e-6ed77ec1970f": {"focus": "focused", "lastUsedAt": 1798546066274, "lastSeenAt": 1798546209764, "isOpen": true}}
+[17:40:14] === Part B: Setting interval to 5 minutes in Session B and timing 60s toast self-dismissal ===
+[17:40:23] Store after setting 5 minutes: {"interval": 5, "schedule": {"countFrom": 1798546209764, "next": 2}, "session:3cc1197a-f932-4c2a-83e3-6644c62c4a81": {"focus": "blurred", "lastUsedAt": 1798546066122, "lastSeenAt": 1798546220947, "isOpen": true}, "session:f8a7e803-70e1-4def-948e-6ed77ec1970f": {"focus": "focused", "lastUsedAt": 1798546066274, "lastSeenAt": 1798546219970, "isOpen": true}}
+[17:41:09] Session B redraw at toast age +59.63s (163 bytes): "It's time for exercise! Standing calfraises (5 min)https://fitloop.whitenapp.cloud Hold  y…"
+[17:41:10] Session B redraw at toast age +60.13s (139 bytes): 'e58-a9a3-e0a9d599ce2c/scratch/live-test'
+[17:41:22] Noted before closing all sessions: countFrom=1798546209764, next=2, due in 227.5s
+[17:41:23] Both sessions closed. Store after close: {"interval": 5, "schedule": {"countFrom": 1798546209764, "next": 2}, "session:3cc1197a-f932-4c2a-83e3-6644c62c4a81": {"focus": "blurred", "lastUsedAt": 1798546066122, "lastSeenAt": 1798546282325, "isOpen": false}, "session:f8a7e803-70e1-4def-948e-6ed77ec1970f": {"focus": "focused", "lastUsedAt": 1798546066274, "lastSeenAt": 1798546282928, "isOpen": false}}
+[17:41:23] Sleeping 55 seconds with NO Claude Code session open (> 45s stale threshold)...
+[17:42:18] Reopening Session C after 55.0s closed (still 171.3s before 5-min due time)
+[17:42:26] Store right after Session C joined: {"interval": 5, "schedule": {"countFrom": 1798546209764, "next": 2}, "session:2a42a42f-2cb6-4c56-a77a-00fe90549146": {"focus": "focused", "lastUsedAt": 1798546338801, "lastSeenAt": 1798546344453, "isOpen": true}}
+[17:45:14] Session C showed reminder at delta=4.72s vs expected 5-min due time! Lines: ["╭────────│ fitloop│ It's t…│ stretc…│ https:…╰────────╭─────────│ fitloop│ It's time for e│ stretch (2 min)│ https://fitloop╰─────────╭──────────│ fitloop│ It's time for exercise! S│ stretch (2 min)│ https://fitloop.whitenap╰──────────╭─────────│ fitloop│ It's time for exercise! Seated sid│ stretch (2 min)│ https://fitloop.whitenapp.cloud Le╰─────────╭───────╮│ fitloop       ││ It's time for exercise! Seated side      ││ stretch (2 min)       ││ https://fitloop.whitenapp.cloud Lean  g… │╰───────╯"]
+[17:45:14] Store after Session C reminder: {"interval": 5, "schedule": {"countFrom": 1798546513842, "next": 3}, "session:2a42a42f-2cb6-4c56-a77a-00fe90549146": {"focus": "focused", "lastUsedAt": 1798546338801, "lastSeenAt": 1798546513842, "isOpen": true}}

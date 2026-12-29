@@ -1,0 +1,34 @@
+[
+  {
+    "id": "EXER-P001",
+    "check": "buildability",
+    "action": "unbuildable",
+    "confidence": "high",
+    "line": "`claude plugin validate --strict plugins/fitloop` passes.",
+    "why": "Cannot pass with only the manifest fields listed in TRD section 3.4. Tried on 2.1.358 with a throwaway plugin: --strict fails on the warning 'author: No author information provided' (plugin.json) and, with a marketplace.json beside it, on 'No marketplace description provided'. Adding plugin.json `author` and marketplace.json `description` made it pass. Section 3.4 names neither. EXER-B003 repeats the same acceptance criterion."
+  },
+  {
+    "id": "EXER-B003",
+    "check": "buildability",
+    "action": "check-reasoning",
+    "confidence": "medium",
+    "line": "| `session.end` | Marks this session's record closed |",
+    "why": "`/clear` and resume raise `session.end` while the process goes on under a new session id, and no `session.start` follows (claude-code.d.ts, SessionEndInput.reason: \"`clear` is how a hook sees a `/clear`\"). Section 3.3 treats every session end alike and has no rule for carrying on: an adapter that stops its timer or keeps a closed flag stops reminding after `/clear`, and one that caches the id keeps writing the old record. The 5-second timer itself keeps firing after a clear (tried in the test kit), so it is buildable once the rule is stated."
+  },
+  {
+    "id": "D6",
+    "check": "consistency",
+    "action": "check-reasoning",
+    "confidence": "low",
+    "line": "A record older than 45 seconds, or marked closed, is ignored",
+    "why": "The same row says the newest record tells how long Claude Code has been closed, and section 3.2 `scheduleOnJoin` compares that record's age with the interval. That record is normally closed and older than 45 seconds. If it is ignored as written, `lastSeenAt` is undefined and every reopen restarts the countdown, against AC-F1.3. The 'ignored' rule can only apply to choosing which session shows a reminder."
+  },
+  {
+    "id": "EXER-T001",
+    "check": "dependency",
+    "action": "drop-dependency",
+    "confidence": "medium",
+    "line": "EXER-T001 depends on EXER-B003, EXER-D001",
+    "why": "The EXER-T001 -> EXER-D001 edge: none of the eight steps in section 4.6 reads or uses the README, T001 does not serve AC-F4.5 (the README criterion), and its only output is the report file. EXER-B003 is the only thing it consumes. No wave is saved today, because D001 runs alongside B003."
+  }
+]

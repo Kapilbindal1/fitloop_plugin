@@ -1,0 +1,13 @@
+{
+  "name": "fitloop",
+  "description": "FitLoop exercise-reminder plugin for Claude Code.",
+  "owner": {
+    "name": "FitLoop"
+  },
+  "plugins": [
+    {
+      "name": "fitloop",
+      "source": "./"
+    }
+  ]
+}

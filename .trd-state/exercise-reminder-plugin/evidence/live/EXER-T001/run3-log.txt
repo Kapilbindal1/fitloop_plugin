@@ -1,0 +1,120 @@
+[17:45:48] === Step 7: Local folder marketplace add + local-scope install ===
+[17:45:49] CMD: claude plugin marketplace add /home/innow8/fitloop_plugin -> exit=0
+[17:45:49] OUT: Adding marketplace…✔ Successfully added marketplace: fitloop (declared in user settings)
+[17:45:50] CMD: claude plugin install fitloop@fitloop -s local -> exit=0
+[17:45:50] OUT: Installing plugin "fitloop@fitloop"...✔ Successfully installed plugin: fitloop@fitloop (scope: local)
+1 userConfig option not yet set — run /plugin configure fitloop@fitloop in Claude Code, or pass --config KEY=VALUE.
+⚠ Review what fitloop@fitloop can do:
+  ❯ A hook may approve or rewrite every tool call before you're asked
+    Couldn't check what this hook does
+  To see all permissions, run `claude plugin details fitloop@fitloop`.
+  To turn this plugin off, run `claude plugin disable fitloop@fitloop`.
+[17:45:50] CMD: claude plugin list -> exit=0
+[17:45:50] OUT: Installed plugins:
+
+  ❯ fitloop@fitloop
+    Version: 0.1.0
+    Read from: /home/innow8/fitloop_plugin
+    Scope: local
+    Status: ✔ enabled
+
+  ❯ hostinger@claude-plugins-official
+    Version: 1.2.0
+    Scope: user
+    Status: ✔ enabled
+
+Synced from claude.ai:
+
+  ❯ divvy@synced
+    Version: 2026.10.28-g0771456
+    Path: /home/innow8/.claude/plugins/synced/52abceab-4098-46cb-ab8f-5222046b3b7b_ac2f6b10-bdef-492a-8422-3fdba305d539/divvy
+    Status: ✔ loaded
+
+Built-in plugins:
+
+  ❯ cc-plugin-agents-md@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-flag-gate@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plug
+[17:45:51] CMD: claude plugin marketplace list -> exit=0
+[17:45:51] OUT: Configured marketplaces:
+
+  ❯ anthropic-plugin-directory
+    Source: Built in (Anthropic Directory)
+
+  ❯ claude-plugins-official
+    Source: GitHub (anthropics/claude-plugins-official)
+
+  ❯ fitloop
+    Source: Folder (/home/innow8/fitloop_plugin)
+
+From claude.ai:
+
+  ❯ claudeai-my-uploads (listed as "My Uploads") — hosted on claude.ai, your uploads · not added
+    Add: claude plugin marketplace add --claudeai claudeai-my-uploads
+
+  ❯ claudeai-claude-science (listed as "Claude Science") — hosted on claude.ai, claude.ai · not added
+    Add: claude plugin marketplace add --claudeai claudeai-claude
+[17:45:51] Launching claude in scratch directory WITHOUT --plugin-dir (testing local marketplace install)
+[17:45:58] Opening /config to inspect name and set interval to 1 minute
+[17:46:02] Config search in installed plugin: FitLoopMinutes between reminders · fitloop  45 ›  ↓ to navigate · ↑ to switch tabs · esc to clear
+[17:46:07] Stores after /config in local-installed session: {"fitloop_fitloop-e56be020e2d9.json": {"interval": 1, "schedule": {"countFrom": 1798546551903, "next": 0}, "session:2a52d9c2-352e-4a49-a240-77411daf014e": {"focus": "unknown", "lastUsedAt": 1798546551903, "lastSeenAt": 1798546564360, "isOpen": true}}}
+[17:46:54] Installed plugin showed toast at +47.01s after /config! Lines: ["╭────────│ fitloop│ It's t…│ rolls …│ https:…╰────────╭─────────│ fitloop│ It's time for e│ rolls (2 min)│ https://fitloop╰─────────╭─────────│ fitloop│ It's time for exercise! │ rolls (2 min)│ https://fitloop.whitena╰─────────╭─────────│ fitloop│ It's time for exercise! Seated sh│ rolls (2 min)│ https://fitloop.whitenapp.cloud R╰─────────╭────────╮│ fitloop        ││ It's time for exercise! Seated shoulder  ││ rolls (2 min)        ││ https://fitloop.whitenapp.cloud Roll  y… │╰────────╯"]
+[17:46:54] Stores after toast: {"fitloop_fitloop-e56be020e2d9.json": {"interval": 1, "schedule": {"countFrom": 1798546614372, "next": 1}, "session:2a52d9c2-352e-4a49-a240-77411daf014e": {"focus": "unknown", "lastUsedAt": 1798546551903, "lastSeenAt": 1798546609371, "isOpen": true}}}
+[17:46:55] === Cleanup: Uninstalling plugin, removing marketplace, restoring settings ===
+[17:46:56] CMD: claude plugin uninstall fitloop@fitloop -s local -> exit=0
+[17:46:56] OUT: ✔ Successfully uninstalled plugin: fitloop (scope: local)
+[17:46:56] CMD: claude plugin marketplace remove fitloop -> exit=0
+[17:46:56] OUT: ✔ Successfully removed marketplace: fitloop
+[17:46:57] CMD: claude plugin list -> exit=0
+[17:46:57] OUT: Installed plugins:
+
+  ❯ hostinger@claude-plugins-official
+    Version: 1.2.0
+    Scope: user
+    Status: ✔ enabled
+
+Synced from claude.ai:
+
+  ❯ divvy@synced
+    Version: 2026.10.28-g0771456
+    Path: /home/innow8/.claude/plugins/synced/52abceab-4098-46cb-ab8f-5222046b3b7b_ac2f6b10-bdef-492a-8422-3fdba305d539/divvy
+    Status: ✔ loaded
+
+Built-in plugins:
+
+  ❯ cc-plugin-agents-md@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-flag-gate@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-flag@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-plugin-authoring@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-privacy
+[17:46:57] CMD: claude plugin marketplace list -> exit=0
+[17:46:57] OUT: Configured marketplaces:
+
+  ❯ anthropic-plugin-directory
+    Source: Built in (Anthropic Directory)
+
+  ❯ claude-plugins-official
+    Source: GitHub (anthropics/claude-plugins-official)
+
+From claude.ai:
+
+  ❯ claudeai-my-uploads (listed as "My Uploads") — hosted on claude.ai, your uploads · not added
+    Add: claude plugin marketplace add --claudeai claudeai-my-uploads
+
+  ❯ claudeai-claude-science (listed as "Claude Science") — hosted on claude.ai, claude.ai · not added
+    Add: claude plugin marketplace add --claudeai claudeai-claude-science
+
+  ❯ (no CLI name) · listed as "Anthropic Directory" 
+[17:46:57] settings.json byte-identical to pre-test backup: True

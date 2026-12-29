@@ -1,0 +1,111 @@
+{
+  "focus_simulation_note": "Terminal focus-in (ESC[I) and focus-out (ESC[O) were simulated in a Python PTY, not in the owner terminal.",
+  "part_a1_two_sessions_focus": {
+    "store_after_focus_codes": {
+      "interval": 1,
+      "schedule": {
+        "countFrom": 1798546066122,
+        "next": 0
+      },
+      "session:3cc1197a-f932-4c2a-83e3-6644c62c4a81": {
+        "focus": "focused",
+        "lastUsedAt": 1798546066122,
+        "lastSeenAt": 1798546075732,
+        "isOpen": true
+      },
+      "session:f8a7e803-70e1-4def-948e-6ed77ec1970f": {
+        "focus": "blurred",
+        "lastUsedAt": 1798546066274,
+        "lastSeenAt": 1798546075732,
+        "isOpen": true
+      }
+    },
+    "session_a_toasts": 1,
+    "session_b_toasts": 0,
+    "session_a_sample": [
+      [
+        46.02,
+        [
+          "\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitlo\u2026\u2502 It's \u2026\u2502 rolls\u2026\u2502 https\u2026\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for\u2502 rolls (2 min)\u2502 https://fitloo\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for exercise!\u2502 rolls (2 min)\u2502 https://fitloop.whitena\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for exercise! Seated s\u2502 rolls (2 min)\u2502 https://fitloop.whitenapp.cloud \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502 fitloop         \u2502\u2502 It's time for exercise! Seated shoulder  \u2502\u2502 rolls (2 min)         \u2502\u2502 https://fitloop.whitenapp.cloud Roll  y\u2026 \u2502\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f"
+        ]
+      ]
+    ]
+  },
+  "part_a2_blurred_wait_and_return": {
+    "blurred_duration_s": 72,
+    "blurred_toasts_a": 1,
+    "blurred_toasts_b": 0,
+    "store_next_before_return": 1,
+    "focus_return_latency_s": 0.4,
+    "session_b_return_lines": [
+      "\u000f\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's t\u2026\u2502 raises\u2026\u2502 https:\u2026\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for \u2502 raises (5 min)\u2502 https://fitloo\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for exercise!\u2502 raises (5 min)\u2502 https://fitloop.whitenap\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for exercise! Standing\u2502 raises (5 min)\u2502 https://fitloop.whitenapp.cloud H\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"
+    ],
+    "session_a_return_toasts": 0
+  },
+  "part_b_toast_dismissal_and_5min_restart": {
+    "store_after_5min_config": {
+      "interval": 5,
+      "schedule": {
+        "countFrom": 1798546209764,
+        "next": 2
+      },
+      "session:3cc1197a-f932-4c2a-83e3-6644c62c4a81": {
+        "focus": "blurred",
+        "lastUsedAt": 1798546066122,
+        "lastSeenAt": 1798546220947,
+        "isOpen": true
+      },
+      "session:f8a7e803-70e1-4def-948e-6ed77ec1970f": {
+        "focus": "focused",
+        "lastUsedAt": 1798546066274,
+        "lastSeenAt": 1798546219970,
+        "isOpen": true
+      }
+    },
+    "dismiss_redraws_after_50s": [
+      [
+        59.63,
+        163,
+        "It's time for exercise! Standing calfraises (5 min)https://fitloop.whitenapp.cloud Hold  y\u2026"
+      ],
+      [
+        60.13,
+        139,
+        "e58-a9a3-e0a9d599ce2c/scratch/live-test"
+      ]
+    ],
+    "noted_count_from_ms": 1798546209764,
+    "noted_next": 2,
+    "closed_duration_s": 55.0,
+    "store_after_reopen": {
+      "interval": 5,
+      "schedule": {
+        "countFrom": 1798546209764,
+        "next": 2
+      },
+      "session:2a42a42f-2cb6-4c56-a77a-00fe90549146": {
+        "focus": "focused",
+        "lastUsedAt": 1798546338801,
+        "lastSeenAt": 1798546344453,
+        "isOpen": true
+      }
+    },
+    "c_toast_delta_from_expected_due_s": 4.72,
+    "c_toast_lines": [
+      "\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's t\u2026\u2502 stretc\u2026\u2502 https:\u2026\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for e\u2502 stretch (2 min)\u2502 https://fitloop\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for exercise! S\u2502 stretch (2 min)\u2502 https://fitloop.whitenap\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for exercise! Seated sid\u2502 stretch (2 min)\u2502 https://fitloop.whitenapp.cloud Le\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502 fitloop       \u2502\u2502 It's time for exercise! Seated side      \u2502\u2502 stretch (2 min)       \u2502\u2502 https://fitloop.whitenapp.cloud Lean  g\u2026 \u2502\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f"
+    ],
+    "store_after_c_toast": {
+      "interval": 5,
+      "schedule": {
+        "countFrom": 1798546513842,
+        "next": 3
+      },
+      "session:2a42a42f-2cb6-4c56-a77a-00fe90549146": {
+        "focus": "focused",
+        "lastUsedAt": 1798546338801,
+        "lastSeenAt": 1798546513842,
+        "isOpen": true
+      }
+    }
+  }
+}
