@@ -1,0 +1,128 @@
+{
+  "window_size": {
+    "rows": 28,
+    "cols": 80
+  },
+  "settings_pluginConfigs": {
+    "fitloop@inline": {
+      "options": {
+        "interval_minutes": "1"
+      }
+    }
+  },
+  "store_history": [
+    [
+      2.0,
+      {
+        "interval": 1,
+        "schedule": {
+          "countFrom": 1798545779390,
+          "next": 0
+        },
+        "session:af1654ea-349d-4c42-a9a6-0af0676114cc": {
+          "focus": "unknown",
+          "lastUsedAt": 1798545797682,
+          "lastSeenAt": 1798545798095,
+          "isOpen": true
+        }
+      }
+    ],
+    [
+      46.0,
+      {
+        "interval": 1,
+        "schedule": {
+          "countFrom": 1798545843107,
+          "next": 1
+        },
+        "session:af1654ea-349d-4c42-a9a6-0af0676114cc": {
+          "focus": "unknown",
+          "lastUsedAt": 1798545797682,
+          "lastSeenAt": 1798545843107,
+          "isOpen": true
+        }
+      }
+    ],
+    [
+      106.0,
+      {
+        "interval": 1,
+        "schedule": {
+          "countFrom": 1798545903120,
+          "next": 2
+        },
+        "session:af1654ea-349d-4c42-a9a6-0af0676114cc": {
+          "focus": "unknown",
+          "lastUsedAt": 1798545797682,
+          "lastSeenAt": 1798545903120,
+          "isOpen": true
+        }
+      }
+    ],
+    [
+      166.1,
+      {
+        "interval": 1,
+        "schedule": {
+          "countFrom": 1798545963134,
+          "next": 3
+        },
+        "session:af1654ea-349d-4c42-a9a6-0af0676114cc": {
+          "focus": "unknown",
+          "lastUsedAt": 1798545797682,
+          "lastSeenAt": 1798545963134,
+          "isOpen": true
+        }
+      }
+    ]
+  ],
+  "final_store_after_exit": {
+    "interval": 1,
+    "schedule": {
+      "countFrom": 1798545963134,
+      "next": 3
+    },
+    "session:af1654ea-349d-4c42-a9a6-0af0676114cc": {
+      "focus": "unknown",
+      "lastUsedAt": 1798545797682,
+      "lastSeenAt": 1798545983700,
+      "isOpen": false
+    }
+  },
+  "task_all_done_at_s": 2.0,
+  "finished_word_at_s": 2.0,
+  "toast_events_count": 3,
+  "toast_events_sample": [
+    [
+      46.0,
+      [
+        "* Spinning\u202641\u2736\u25cf\u273b Spinning\u2026\u273d Spinning\u20262Spinning\u2026Spinning\u2026Spinning\u2026 \u273b Spinning\u2026\u2736 Spinning\u202652*\u2722 Spinning\u2026\u25cf\u00b7 Spinning\u20263\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's t\u2026\u2502 rolls \u2026\u2502 https:\u2026\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500Spinning\u2026\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for e\u2502 rolls (2 min)\u2502 https://fitloop\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for exercise! \u2502 rolls (2 min)\u2502 https://fitloop.whitena\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for exercise! Seated sho\u2502 rolls (2 min)\u2502 https://fitloop.whitenapp.cloud Ro\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500Spinning\u2026\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502 fitloop       \u2502\u2502 It's time for exercise! Seated shoulder  \u2502\u2502 rolls (2 min)       \u2502\u2502 https://fitloop.whitenapp.cloud Roll  y\u2026 \u2502\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256fSpinning\u2026\u2722 Spinning\u2026"
+      ]
+    ],
+    [
+      106.0,
+      [
+        "* Spinning\u2026\u2736\u273bSpinning\u2026\u25cf\u273d Spinning\u2026522Spinning\u2026Spinning\u2026Spinning\u2026\u273b Spinning\u2026 \u2736 Spinning\u2026*\u2722Spinning\u2026It's time for exercise! Seated shoulderrolls (2 min)https://fitloop.whitenapp.cloud Roll  y\u20263\u00b7 Spinning\u20266\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitlo\u2026\u2502 It's \u2026\u2502 raise\u2026\u2502 https\u2026\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for e\u2502 raises (5 min)\u2502 https://fitloop\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25003Spinning\u2026\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for exercise! \u2502 raises (5 min)\u2502 https://fitloop.whitena\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25cf\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for exercise! Standing\u2502 raises (5 min)\u2502 https://fitloop.whitenapp.cloud H\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502 fitloop        \u2502\u2502 It's time for exercise! Standing calf    \u2502\u2502 raises (5 min)        \u2502\u2502 https://fitloop.whitenapp.cloud Hold  y\u2026 \u2502\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256fIt's time for exercise! Standing calf  raises (5 min)https://fitloop.whitenapp.cloud Hold  y\u2026                                            rs (fitloop)timeout 240000: for i in $(seq 1 28); do    cho \"ALL_DONE\" Then reply with only the                                                 Spinning\u2026\u2722 Spinning\u2026Spinning\u2026"
+      ]
+    ],
+    [
+      166.1,
+      [
+        "It's time for exercise! Standing calfraises (5 min)https://fitloop.whitenapp.cloud Hold  y\u2026\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitlo\u2026\u2502 It's \u2026\u2502 stret\u2026\u2502 https\u2026\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for e\u2502 stretch (2 min)\u2502 https://fitloop\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for exercise! \u2502 stretch (2 min)\u2502 https://fitloop.whitena\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502 fitloop\u2502 It's time for exercise! Seated si\u2502 stretch (2 min)\u2502 https://fitloop.whitenapp.cloud L\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500        \u256d\u2500        \u2502 fitloop        \u2502 It's time for exercise! Seated si\u2026e58-a9a3\u2502 stretch (2 min)        \u2502 https://fitloop.whitenapp.cloud L\u2026        \u2570\u2500                                    oop)240000: for i in $(seq 1 28); do    _DONE\" Then reply with only the                                         \u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502 fitloop        \u2502\u2502 It's time for exercise! Seated side      \u2502\u2502 stretch (2 min)        \u2502\u2502 https://fitloop.whitenapp.cloud Lean  g\u2026 \u2502\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f"
+      ]
+    ]
+  ],
+  "transcript_search": [
+    {
+      "file": "af1654ea-349d-4c42-a9a6-0af0676114cc.jsonl",
+      "bytes": 391699,
+      "hits_heading": 0,
+      "hits_link": 0,
+      "hits_tick_1": 22,
+      "hits_tick_28": 2,
+      "hits_all_done": 10
+    }
+  ],
+  "url_check_exit": 0,
+  "url_headers": "HTTP/1.1 307 Temporary Redirect\nServer: nginx\nDate: Tue, 29 Dec 2026 12:06:24 GMT\nConnection: keep-alive\nlocation: /welcome\nX-Robots-Tag: noindex, nofollow\n\nHTTP/1.1 200 OK\nServer: nginx\nDate: Tue, 29 Dec 2026 12:06:24 GMT\nContent-Type: text/html; charset=utf-8\nConnection: keep-alive\nVary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding\nX-Powered-By: Next.js\nCache-Control: private, no-cache, no-store, max-age=0, must-revalidate\nX-Robots-Tag: noindex, nofollow\n"
+}
