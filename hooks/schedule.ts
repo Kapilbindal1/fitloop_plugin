@@ -9,6 +9,8 @@ export interface Schedule {
   next: number;
   /** Length of an exercise started at `countFrom`; absent when none was. */
   exerciseMs?: number;
+  /** Unique id of the started exercise; absent when started by an older version or none started. */
+  exerciseId?: string;
 }
 
 export interface SessionRecord {
@@ -36,13 +38,16 @@ export function parseSchedule(value: unknown): Schedule | undefined {
   if (!isRecord(value)) {
     return undefined;
   }
-  const { countFrom, next, exerciseMs } = value;
+  const { countFrom, next, exerciseMs, exerciseId } = value;
   if (!isNumber(countFrom) || !isNumber(next)) {
     return undefined;
   }
-  return isNumber(exerciseMs) && exerciseMs > 0
-    ? { countFrom, next, exerciseMs }
-    : { countFrom, next };
+  if (isNumber(exerciseMs) && exerciseMs > 0) {
+    return typeof exerciseId === 'string' && exerciseId.length > 0
+      ? { countFrom, next, exerciseMs, exerciseId }
+      : { countFrom, next, exerciseMs };
+  }
+  return { countFrom, next };
 }
 
 /** When the next reminder falls due: one interval after any started exercise ends. */
@@ -150,11 +155,15 @@ export function start(input: {
   claimed: Schedule;
   now: number;
   exerciseMs: number;
+  exerciseId?: string;
 }): Schedule | undefined {
-  const { schedule, claimed, now, exerciseMs } = input;
-  return isStillClaimed(schedule, claimed)
-    ? { countFrom: now, next: schedule.next, exerciseMs }
-    : undefined;
+  const { schedule, claimed, now, exerciseMs, exerciseId } = input;
+  if (!isStillClaimed(schedule, claimed)) {
+    return undefined;
+  }
+  return exerciseId !== undefined && exerciseId.length > 0
+    ? { countFrom: now, next: schedule.next, exerciseMs, exerciseId }
+    : { countFrom: now, next: schedule.next, exerciseMs };
 }
 
 /**

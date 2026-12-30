@@ -2,7 +2,7 @@
   "name": "fitloop",
   "displayName": "FitLoop",
   "description": "Reminds you to take a short exercise break while working in Claude Code.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "FitLoop"
   },
@@ -16,6 +16,12 @@
       "title": "Minutes between reminders",
       "description": "How often to show an exercise reminder, in minutes (1 or more; invalid values fall back to 45).",
       "default": "45"
+    },
+    "website_token": {
+      "type": "string",
+      "title": "FitLoop website token",
+      "description": "Personal token from Connect Claude Code on FitLoop. Optional; leave empty to use reminders without connecting.",
+      "sensitive": true
     }
   }
 }

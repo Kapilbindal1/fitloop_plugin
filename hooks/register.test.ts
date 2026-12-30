@@ -25,8 +25,10 @@ const BAND = {
 interface FakeStoreController {
   get(key: string): unknown;
   set(key: string, value: unknown): void;
+  snapshot(): Record<string, unknown>;
   setFail(fail: boolean): void;
   setLoseScheduleClaims(lose: boolean): void;
+  setLoseExerciseWrites(lose: boolean): void;
   scheduleWrites(): number;
 }
 
@@ -42,6 +44,7 @@ function attachFakeStore(
   const versions = new Map<string, number>();
   let fail = false;
   let loseScheduleClaims = false;
+  let loseExerciseWrites = false;
   let scheduleWrites = 0;
 
   for (const [k, v] of Object.entries(initial)) {
@@ -76,6 +79,9 @@ function attachFakeStore(
     const currentVersion = versions.get(e.key) ?? 0;
     if (e.ifVersion !== undefined) {
       if (loseScheduleClaims && e.key === 'schedule') {
+        return { value: { isSet: false, version: currentVersion + 1 } };
+      }
+      if (loseExerciseWrites && e.key === 'exercises') {
         return { value: { isSet: false, version: currentVersion + 1 } };
       }
       if (e.ifVersion !== currentVersion) {
@@ -121,17 +127,40 @@ function attachFakeStore(
       data.set(key, cloneJson(value));
       versions.set(key, (versions.get(key) ?? 0) + 1);
     },
+    snapshot() {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of data.entries()) {
+        out[k] = cloneJson(v);
+      }
+      return out;
+    },
     setFail(nextFail: boolean) {
       fail = nextFail;
     },
     setLoseScheduleClaims(lose: boolean) {
       loseScheduleClaims = lose;
     },
+    setLoseExerciseWrites(lose: boolean) {
+      loseExerciseWrites = lose;
+    },
     scheduleWrites() {
       return scheduleWrites;
     },
   };
 }
+
+interface RecordedFetch {
+  url: string;
+  method?: string;
+  headers?: Record<string, string>;
+  body?: unknown;
+  redirect?: string;
+  timeoutMs?: number;
+}
+
+type FetchReply =
+  | { status: number; ok: boolean; text: string; headers?: Record<string, string> }
+  | { deny: string };
 
 interface HarnessOptions {
   now?: number;
@@ -140,6 +169,8 @@ interface HarnessOptions {
   surfaces?: readonly ('terminal' | 'desktop' | 'vscode' | 'mobile')[];
   store?: Record<string, unknown>;
   useMockStore?: boolean;
+  denyCommandRegister?: boolean;
+  onFetch?: (req: RecordedFetch) => FetchReply;
 }
 
 function setupHarness(
@@ -149,8 +180,12 @@ function setupHarness(
   let currentSessionId = opts.sessionId ?? 'sess-1';
   let currentFocus: Focus = opts.focus ?? 'focused';
   let currentSurfaces = opts.surfaces ?? (['terminal'] as const);
+  let fetchResponder: ((req: RecordedFetch) => FetchReply) | undefined = opts.onFetch;
   // Every reminder the plugin put on screen, told apart by when it was claimed.
   const offers: { countFrom: number; next: number }[] = [];
+  const toasts: { text: string | undefined; timeoutMs?: number }[] = [];
+  const registeredCommands: { name: string; immediate?: true }[] = [];
+  const fetches: RecordedFetch[] = [];
   let rowReads = 0;
   let clockBack = 0;
 
@@ -207,11 +242,51 @@ function setupHarness(
   });
   on('prompt.submit', (_, e) => ({ text: e.text, origin: e.origin }));
   on('config.set', (_, e) => ({ value: e.value }));
+  on('command.register', (_, e) => {
+    if (opts.denyCommandRegister) {
+      return { deny: 'command name already taken' };
+    }
+    registeredCommands.push({ name: e.name, immediate: e.immediate });
+    return { value: { command: e.name } };
+  });
+  on('ui.toast', (_, e) => {
+    toasts.push({ text: e.text, timeoutMs: e.timeoutMs });
+    return { value: undefined };
+  });
+  on('http.fetch', (_, e) => {
+    const req: RecordedFetch = {
+      url: e.url,
+      method: e.init?.method,
+      headers: e.init?.headers ? { ...e.init.headers } : undefined,
+      body: e.init?.body,
+      redirect: e.init?.redirect,
+      timeoutMs: e.init?.timeoutMs,
+    };
+    fetches.push(req);
+    const reply = fetchResponder?.(req) ?? { deny: 'network disabled' };
+    if ('deny' in reply) {
+      return reply;
+    }
+    return {
+      value: {
+        status: reply.status,
+        ok: reply.ok,
+        headers: reply.headers ?? {},
+        text: reply.text,
+      },
+    };
+  });
 
   return {
     clock,
     session,
     offers,
+    toasts,
+    registeredCommands,
+    fetches,
+    setFetchResponder(responder: ((req: RecordedFetch) => FetchReply) | undefined) {
+      fetchResponder = responder;
+    },
     rowReads: () => rowReads,
     overrideRow(value: unknown) {
       stateOverride = { value };
@@ -641,7 +716,13 @@ describe('FitLoop reminder band', () => {
     await h.clock.advance(20_000);
     await ui.press({ key: 'start' });
     const startedAt = CLAIMED_AT + 20_000;
-    expect(h.store!.get('schedule')).toEqual({ countFrom: startedAt, next: 1, exerciseMs: 2 * MIN });
+    const startedSchedule = h.store!.get('schedule') as Record<string, unknown>;
+    expect(startedSchedule.countFrom).toBe(startedAt);
+    expect(startedSchedule.next).toBe(1);
+    expect(startedSchedule.exerciseMs).toBe(2 * MIN);
+    expect(typeof startedSchedule.exerciseId).toBe('string');
+    expect((startedSchedule.exerciseId as string).length).toBeGreaterThan(0);
+    expect(h.fetches.length).toBe(0);
     expect(await countingDown(ui)).toBe(ACTIVITIES[0]!.name);
     expect(await ui.find({ type: 'Text', text: ACTIVITIES[0]!.how })).toBeDefined();
     expect((await ui.findAll({ type: 'Button' })).length).toBe(0);
@@ -807,4 +888,480 @@ describe('FitLoop reminder band', () => {
     await h.clock.settle();
     expect(h.store!.get('schedule')).toEqual(schedule);
   });
+});
+
+const TOKEN_A_ID = '0123456789abcdef0123456789abcdef';
+const TOKEN_A_SECRET = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-AbCdE';
+const TOKEN_A = `flp_${TOKEN_A_ID}_${TOKEN_A_SECRET}`;
+
+const TOKEN_B_ID = 'fedcba9876543210fedcba9876543210';
+const TOKEN_B_SECRET = 'ZyXwVuTsRqPoNmLkJiHgFeDcBa9876543210_-ZyXwV';
+const TOKEN_B = `flp_${TOKEN_B_ID}_${TOKEN_B_SECRET}`;
+
+const HOUR = 60 * MIN;
+
+async function runDone($: Engine) {
+  return $.command.run({
+    command: 'fitloop-done',
+    args: '',
+    origin: { kind: 'composer' },
+    presentation: { isFullscreen: true, columns: 80 },
+  });
+}
+
+describe('FitLoop website connection and /fitloop-done', () => {
+  test(
+    'reminder, Start, Snooze, and a finished timer send nothing; /fitloop-done records once with exact finish time and keeps schedule and conversation untouched',
+    { timeoutMs: 25_000, options: { website_token: TOKEN_A } },
+    async ($, on) => {
+      const h = setupHarness(on, {
+        onFetch: () => ({ status: 201, ok: true, text: '{"recorded":true}' }),
+      });
+      const ui = await reminded($, h);
+      expect(h.registeredCommands).toEqual([{ name: 'fitloop-done', immediate: true }]);
+      expect(h.fetches.length).toBe(0);
+
+      // Press Start and wait out the 2-minute countdown; nothing is sent automatically.
+      await h.clock.advance(20_000);
+      await ui.press({ key: 'start' });
+      const startedAt = CLAIMED_AT + 20_000;
+      const finishedAt = startedAt + 2 * MIN;
+      expect(h.fetches.length).toBe(0);
+
+      await h.clock.advance(1 * MIN);
+      // Mid-countdown /fitloop-done reports time left and sends nothing.
+      const midResult = await runDone($);
+      expect(midResult).toEqual({});
+      expect(h.toasts.at(-1)?.text).toBe(
+        'Seated shoulder rolls is still running: 01:00 left. Run /fitloop-done when it finishes.',
+      );
+      expect(h.fetches.length).toBe(0);
+
+      // Reach zero and pass a 5-second tick: still nothing sent automatically!
+      await h.clock.advance(1 * MIN + 5_000);
+      expect(h.fetches.length).toBe(0);
+
+      const scheduleBefore = h.store!.get('schedule');
+      const result = await runDone($);
+      expect(result).toEqual({});
+      expect(h.fetches.length).toBe(1);
+      expect(h.fetches[0]?.url).toBe('https://fitloop-api.whitenapp.cloud/v1/plugin-completions');
+      expect(h.fetches[0]?.method).toBe('POST');
+      expect(h.fetches[0]?.headers?.authorization).toBe(`Bearer ${TOKEN_A}`);
+      expect(h.fetches[0]?.redirect).toBe('manual');
+      expect(h.fetches[0]?.timeoutMs).toBe(10_000);
+      expect(JSON.parse(h.fetches[0]?.body as string)).toEqual({
+        activityId: 'desk-shoulder-rolls-2',
+        completedAt: new Date(finishedAt).toISOString(),
+      });
+      expect(h.toasts.at(-1)).toEqual({
+        text: 'Recorded: Seated shoulder rolls.',
+        timeoutMs: 60_000,
+      });
+      // Schedule and conversation are untouched.
+      expect(h.store!.get('schedule')).toEqual(scheduleBefore);
+      expect(h.session.appended().length).toBe(0);
+
+      // Running /fitloop-done a second time sends nothing and says it is already recorded.
+      await runDone($);
+      expect(h.fetches.length).toBe(1);
+      expect(h.toasts.at(-1)?.text).toBe('Seated shoulder rolls is already recorded.');
+
+      // Secret never appears in store or toasts.
+      const storeJson = JSON.stringify(h.store!.snapshot());
+      expect(storeJson.includes(TOKEN_A_SECRET)).toBe(false);
+      expect(storeJson.includes(TOKEN_A)).toBe(false);
+      for (const toast of h.toasts) {
+        expect((toast.text ?? '').includes(TOKEN_A_SECRET)).toBe(false);
+      }
+    },
+  );
+
+  test(
+    'without a token nothing is sent and /fitloop-done points to Connect Claude Code',
+    { timeoutMs: 20_000 },
+    async ($, on) => {
+      const h = setupHarness(on);
+      const ui = await reminded($, h);
+      await ui.press({ key: 'start' });
+      await h.clock.advance(2 * MIN + 5_000);
+      expect(h.fetches.length).toBe(0);
+
+      await runDone($);
+      expect(h.fetches.length).toBe(0);
+      expect(h.toasts.at(-1)?.text).toBe(
+        'Not recorded. Open Today on fitloop.whitenapp.cloud, press Connect Claude Code, and give the new token to the plugin.',
+      );
+    },
+  );
+
+  test(
+    'snooze sends nothing and the returned reminder is a new exercise that can be recorded',
+    { timeoutMs: 25_000, options: { website_token: TOKEN_A, interval_minutes: '1' } },
+    async ($, on) => {
+      const h = setupHarness(on, {
+        onFetch: () => ({ status: 201, ok: true, text: '{"recorded":true}' }),
+      });
+      await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true });
+      await h.clock.settle();
+      const ui = await $.ui.mount(BAND);
+
+      await h.clock.advance(1 * MIN);
+      await ui.press({ key: 'snooze' });
+      expect(h.fetches.length).toBe(0);
+
+      await runDone($);
+      expect(h.toasts.at(-1)?.text).toBe(
+        'Nothing to record yet. Press Start on a reminder, then run /fitloop-done when its timer finishes.',
+      );
+
+      // Snoozed exercise returns 1 minute later; Start and finish it.
+      await h.clock.advance(1 * MIN);
+      expect(await offered(ui)).toBe(offerText(0));
+      await ui.press({ key: 'start' });
+      await h.clock.advance(2 * MIN + 5_000);
+      await runDone($);
+      expect(h.fetches.length).toBe(1);
+      expect(h.toasts.at(-1)?.text).toBe('Recorded: Seated shoulder rolls.');
+    },
+  );
+
+  test(
+    'two concurrent /fitloop-done calls send only one request',
+    { timeoutMs: 15_000, options: { website_token: TOKEN_A } },
+    async ($, on) => {
+      const h = setupHarness(on, {
+        store: {
+          exercises: [
+            {
+              id: 'ex-race-1',
+              activityId: 'walk-hallway-loop-5',
+              finishedAt: BASE_NOW - 10_000,
+              state: 'finished',
+            },
+          ],
+        },
+        onFetch: () => ({ status: 201, ok: true, text: '{"recorded":true}' }),
+      });
+      await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true });
+      await h.clock.settle();
+
+      await Promise.all([runDone($), runDone($)]);
+      expect(h.fetches.length).toBe(1);
+      const texts = h.toasts.map((t) => t.text);
+      expect(texts).toContain('Recorded: Hallway loop.');
+      expect(
+        texts.some(
+          (t) =>
+            t === 'Hallway loop is already saved. It will be sent when FitLoop can be reached.' ||
+            t === 'Hallway loop is already recorded.',
+        ),
+      ).toBe(true);
+    },
+  );
+
+  test(
+    'unreachable website saves and retries once a minute with original time and key, also after restart with two waiting exercises',
+    { timeoutMs: 25_000, options: { website_token: TOKEN_A } },
+    async ($, on) => {
+      const finished1 = BASE_NOW - 20 * MIN;
+      const finished2 = BASE_NOW - 10_000;
+      const h = setupHarness(on, {
+        store: {
+          connection: { tokenId: TOKEN_A_ID, loadedAt: BASE_NOW - 30 * MIN },
+          exercises: [
+            {
+              id: 'ex-saved-1',
+              activityId: 'desk-shoulder-rolls-2',
+              finishedAt: finished1,
+              state: 'waiting',
+              tokenId: TOKEN_A_ID,
+              tries: 1,
+              nextTryAt: BASE_NOW + 60_000,
+            },
+            {
+              id: 'ex-saved-2',
+              activityId: 'walk-hallway-loop-5',
+              finishedAt: finished2,
+              state: 'finished',
+            },
+          ],
+        },
+        // Website unreachable initially (simulating network failure / lost reply)
+        onFetch: () => ({ deny: 'ECONNREFUSED' }),
+      });
+      await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true });
+      await h.clock.settle();
+
+      // Run /fitloop-done for ex-saved-2 while website is down -> saved, not yet recorded.
+      await runDone($);
+      expect(h.fetches.length).toBe(1);
+      expect(h.fetches[0]?.headers?.['idempotency-key']).toBe('ex-saved-2');
+      expect(h.toasts.at(-1)?.text).toBe(
+        "Saved, not yet recorded: Hallway loop. FitLoop can't be reached right now. It will be sent while Claude Code is open, within 24 hours.",
+      );
+
+      // Before 1 minute passes, no retry fires.
+      await h.clock.advance(55_000);
+      expect(h.fetches.length).toBe(1);
+
+      // Website comes back! At 1 minute, BOTH waiting exercises are sent oldest first with their own times & keys.
+      h.setFetchResponder(() => ({ status: 201, ok: true, text: '{"recorded":true}' }));
+      await h.clock.advance(5_000);
+      expect(h.fetches.length).toBe(3);
+      expect(h.fetches[1]?.headers?.['idempotency-key']).toBe('ex-saved-1');
+      expect(JSON.parse(h.fetches[1]?.body as string)).toEqual({
+        activityId: 'desk-shoulder-rolls-2',
+        completedAt: new Date(finished1).toISOString(),
+      });
+      expect(h.fetches[2]?.headers?.['idempotency-key']).toBe('ex-saved-2');
+      expect(JSON.parse(h.fetches[2]?.body as string)).toEqual({
+        activityId: 'walk-hallway-loop-5',
+        completedAt: new Date(finished2).toISOString(),
+      });
+
+      const texts = h.toasts.map((t) => t.text);
+      expect(texts).toContain('Recorded: Seated shoulder rolls.');
+      expect(texts).toContain('Recorded: Hallway loop.');
+
+      // Once confirmed, no further requests are sent.
+      await h.clock.advance(2 * MIN);
+      expect(h.fetches.length).toBe(3);
+    },
+  );
+
+  test(
+    'drops a waiting exercise after 24 hours without sending and shows one message when not blurred',
+    { timeoutMs: 20_000, options: { website_token: TOKEN_A } },
+    async ($, on) => {
+      const h = setupHarness(on, {
+        focus: 'blurred',
+        store: {
+          connection: { tokenId: TOKEN_A_ID, loadedAt: BASE_NOW - 24 * HOUR },
+          exercises: [
+            {
+              id: 'ex-exp',
+              activityId: 'walk-hallway-loop-5',
+              finishedAt: BASE_NOW - 24 * HOUR + 5_000,
+              state: 'waiting',
+              tokenId: TOKEN_A_ID,
+              tries: 1,
+              nextTryAt: BASE_NOW + 60_000,
+            },
+          ],
+        },
+        onFetch: () => ({ status: 201, ok: true, text: '{"recorded":true}' }),
+      });
+      await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true });
+      await h.clock.settle();
+
+      // Advance past 24 hours while blurred: dropped, zero fetches, no toast while blurred.
+      await h.clock.advance(10_000);
+      expect(h.fetches.length).toBe(0);
+      expect(h.toasts.length).toBe(0);
+
+      // Focus returns: shows the dropped message exactly once!
+      h.setFocus('focused');
+      await h.clock.advance(5_000);
+      expect(h.toasts.length).toBe(1);
+      expect(h.toasts[0]?.text).toBe(
+        "Not recorded: Hallway loop couldn't be sent within 24 hours.",
+      );
+      await h.clock.advance(10_000);
+      expect(h.toasts.length).toBe(1);
+    },
+  );
+
+  test(
+    'drops a waiting exercise when a newer session replaces the token, and an older session neither sends nor drops a newer-token exercise',
+    { timeoutMs: 20_000, options: { website_token: TOKEN_A } },
+    async ($, on) => {
+      // Case 1: This session holds TOKEN_A (older), while a newer session already wrote connection = TOKEN_B!
+      const h = setupHarness(on, {
+        store: {
+          connection: { tokenId: TOKEN_B_ID, loadedAt: BASE_NOW + 5_000 },
+          exercises: [
+            {
+              id: 'ex-for-b',
+              activityId: 'desk-shoulder-rolls-2',
+              finishedAt: BASE_NOW - 30_000,
+              state: 'waiting',
+              tokenId: TOKEN_B_ID,
+              tries: 0,
+              nextTryAt: BASE_NOW - 10_000,
+            },
+            {
+              id: 'ex-new-fin',
+              activityId: 'walk-hallway-loop-5',
+              finishedAt: BASE_NOW - 5_000,
+              state: 'finished',
+            },
+          ],
+        },
+        onFetch: () => ({ status: 201, ok: true, text: '{"recorded":true}' }),
+      });
+      await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true });
+      await h.clock.settle();
+
+      // Older session did NOT send ex-for-b and did NOT drop it!
+      await h.clock.advance(10_000);
+      expect(h.fetches.length).toBe(0);
+      const exList = h.store!.get('exercises') as Array<{ id: string; state: string; tokenId?: string }>;
+      expect(exList.find((e) => e.id === 'ex-for-b')?.state).toBe('waiting');
+
+      // Running /fitloop-done in the older session saves ex-new-fin for TOKEN_B, sends nothing, and tells the user to restart.
+      await runDone($);
+      expect(h.fetches.length).toBe(0);
+      expect(h.toasts.at(-1)?.text).toBe(
+        'Saved, not yet recorded: Hallway loop. This session has an older token. Restart Claude Code to send it.',
+      );
+      const afterList = h.store!.get('exercises') as Array<{
+        id: string;
+        state: string;
+        tokenId?: string;
+      }>;
+      expect(afterList.find((e) => e.id === 'ex-new-fin')?.state).toBe('waiting');
+      expect(afterList.find((e) => e.id === 'ex-new-fin')?.tokenId).toBe(TOKEN_B_ID);
+    },
+  );
+
+  test(
+    'a newer session with a replacement token drops waiting exercises from the previous token and notifies once',
+    { timeoutMs: 15_000, options: { website_token: TOKEN_B } },
+    async ($, on) => {
+      const h = setupHarness(on, {
+        store: {
+          connection: { tokenId: TOKEN_A_ID, loadedAt: BASE_NOW - 60_000 },
+          exercises: [
+            {
+              id: 'ex-from-a',
+              activityId: 'walk-hallway-loop-5',
+              finishedAt: BASE_NOW - 30_000,
+              state: 'waiting',
+              tokenId: TOKEN_A_ID,
+              tries: 1,
+              nextTryAt: BASE_NOW - 10_000,
+            },
+          ],
+        },
+        onFetch: () => ({ status: 201, ok: true, text: '{"recorded":true}' }),
+      });
+      await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true });
+      await h.clock.settle();
+
+      expect(h.fetches.length).toBe(0);
+      expect(h.toasts.length).toBe(1);
+      expect(h.toasts[0]?.text).toBe(
+        'Not recorded: Hallway loop. Its token was revoked or replaced.',
+      );
+    },
+  );
+
+  test(
+    '401 during background retry drops the waiting exercise and never reverts to finished',
+    { timeoutMs: 15_000, options: { website_token: TOKEN_A } },
+    async ($, on) => {
+      const h = setupHarness(on, {
+        store: {
+          connection: { tokenId: TOKEN_A_ID, loadedAt: BASE_NOW - 60_000 },
+          exercises: [
+            {
+              id: 'ex-revoked',
+              activityId: 'walk-hallway-loop-5',
+              finishedAt: BASE_NOW - 30_000,
+              state: 'waiting',
+              tokenId: TOKEN_A_ID,
+              tries: 1,
+              nextTryAt: BASE_NOW,
+            },
+          ],
+        },
+        onFetch: () => ({ status: 401, ok: false, text: '' }),
+      });
+      await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true });
+      await h.clock.settle();
+
+      expect(h.fetches.length).toBe(1);
+      expect(h.toasts.at(-1)?.text).toBe(
+        'Not recorded: Hallway loop. Its token was revoked or replaced.',
+      );
+      const after = h.store!.get('exercises') as Array<{ id: string; state: string; reason?: string }>;
+      expect(after[0]?.state).toBe('dropped');
+      expect(after[0]?.reason).toBe('token');
+    },
+  );
+
+  test(
+    '401 on the very first /fitloop-done try reverts to finished and points to Connect Claude Code',
+    { timeoutMs: 15_000, options: { website_token: TOKEN_A } },
+    async ($, on) => {
+      const h = setupHarness(on, {
+        store: {
+          exercises: [
+            {
+              id: 'ex-401-first',
+              activityId: 'walk-hallway-loop-5',
+              finishedAt: BASE_NOW - 10_000,
+              state: 'finished',
+            },
+          ],
+        },
+        onFetch: () => ({ status: 401, ok: false, text: '' }),
+      });
+      await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true });
+      await h.clock.settle();
+
+      await runDone($);
+      expect(h.fetches.length).toBe(1);
+      expect(h.toasts.at(-1)?.text).toBe(
+        'Not recorded. Open Today on fitloop.whitenapp.cloud, press Connect Claude Code, and give the new token to the plugin.',
+      );
+      const after = h.store!.get('exercises') as Array<{ id: string; state: string }>;
+      expect(after[0]?.state).toBe('finished');
+    },
+  );
+
+  test(
+    'a failed store save during /fitloop-done sends nothing and tells the person to try again',
+    { timeoutMs: 15_000, options: { website_token: TOKEN_A } },
+    async ($, on) => {
+      const h = setupHarness(on, {
+        store: {
+          exercises: [
+            {
+              id: 'ex-fail-save',
+              activityId: 'walk-hallway-loop-5',
+              finishedAt: BASE_NOW - 10_000,
+              state: 'finished',
+            },
+          ],
+        },
+        onFetch: () => ({ status: 201, ok: true, text: '{"recorded":true}' }),
+      });
+      await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true });
+      await h.clock.settle();
+
+      h.store!.setLoseExerciseWrites(true);
+      await runDone($);
+      expect(h.fetches.length).toBe(0);
+      expect(h.toasts.at(-1)?.text).toBe(
+        "Not recorded: the plugin couldn't save it. Run /fitloop-done again.",
+      );
+    },
+  );
+
+  test(
+    'if /fitloop-done command name is already taken, reminders still work',
+    { timeoutMs: 15_000, options: { interval_minutes: '1' } },
+    async ($, on) => {
+      const h = setupHarness(on, { denyCommandRegister: true });
+      await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true });
+      await h.clock.settle();
+      const ui = await $.ui.mount(BAND);
+
+      await h.clock.advance(1 * MIN);
+      expect(h.offers.length).toBe(1);
+      expect(await offered(ui)).toBe(offerText(0));
+    },
+  );
 });

@@ -1,6 +1,6 @@
 # TRD: FitLoop exercise-reminder plugin for Claude Code
 
-**Version**: 1.1.0
+**Version**: 1.2.0
 **Status**: Draft
 **Created**: 2026-12-29
 **Last Updated**: 2026-12-30
@@ -28,6 +28,7 @@ part of the plugin.
 | 1.0.3 | 2026-12-29 | The owner asked for all plugin work to happen in `Kapilbindal1/fitloop_plugin` (`/home/innow8/fitloop_plugin`). The plugin is built at the root of that repository, not in a folder of the product repository. Coverage (D13, EXER-P002) uses Node's own test runner, because the product's Jest setup is not here. EXER-I001 is now a push, not a copy | Owner; main session |
 | 1.0.4 | 2026-12-29 | Audit against the PRD. Manifest fields completed (§3.4). Rules added for `/clear` (§3.3), a clock moved back (§3.2) and old session records (D6). The live test now covers a restart and names the 45-minute wait. EXER-T001 no longer waits for the README. Two questions added for the owner (TOQ-6, TOQ-7) | `/audit-trd` |
 | 1.1.0 | 2026-12-30 | Start and Snooze added (AMEND-001, D14, D15). The reminder moves from a toast to the band above the prompt (D2). NG3 narrowed to match the PRD | Owner, `/amend` |
+| 1.2.0 | 2026-12-30 | Added "replaced by" notes where `docs/TRD/connect-website.md` supersedes standalone/no-network/no-credential statements (§1.2, §1.4, §6.3, §8 NG2–NG3) | CONN-D001 |
 
 ---
 
@@ -112,7 +113,7 @@ package.
 
 **Inherited**: pure rules-first modules, test-first development and the coverage floors (`constitution.md`).
 **Departures from the parent plan** (product repository, `docs/TRD/fitloop-v2.md`): package layout (D1) and Postgres-based "do it
-once" protection (D4), because this plugin has no server and no connection to the product (PRD NG2). The web app's
+once" protection (D4), because this plugin has no server and no connection to the product (PRD NG2). *(Replaced in part by `docs/TRD/connect-website.md` on 2026-12-30: the plugin now sends confirmed completions to `POST /v1/plugin-completions` when configured with a personal token.)* The web app's
 quiet hours, daily cap and suggestion timing do not apply (PRD §8).
 **Departure from `stack.md`**: unit tests use Node's test runner, not Jest (D13). The owner has not confirmed this
 (TOQ-7).
@@ -132,7 +133,7 @@ quiet hours, daily cap and suggestion timing do not apply (PRD §8).
 |--------|------|-----------|-------|
 | Claude Code | Plugin API | Both | Timer, store, window state, settings, the band above the prompt |
 | GitHub | Plugin source | Out | Installation only, from `Kapilbindal1/fitloop_plugin` |
-| fitloop.whitenapp.cloud | Link in text | Out | The plugin itself makes no network request |
+| fitloop.whitenapp.cloud | Link in text | Out | The plugin itself makes no network request *(Replaced in part by `docs/TRD/connect-website.md` on 2026-12-30: when configured with a token, the plugin posts confirmed completions to `https://fitloop-api.whitenapp.cloud/v1/plugin-completions`; the reminder link itself still opens only on click.)* |
 
 ---
 
@@ -627,7 +628,7 @@ would be this repository's only packages.
 ### 6.3 Security Requirements
 
 None beyond the constitution's "no secrets in code". The plugin handles no credentials, personal data or outside
-input, and makes no network request.
+input, and makes no network request. *(Replaced by `docs/TRD/connect-website.md` §6.3 on 2026-12-30: the plugin optionally handles one personal token kept in Claude Code's credential storage and makes one HTTPS request to record confirmed completions.)*
 
 ---
 
@@ -666,8 +667,8 @@ these categories.
 | PRD ID | Non-Goal | Rationale |
 |--------|----------|-----------|
 | NG1 | Reminders while Claude Code is closed | Would need a separate background program, which was not asked for |
-| NG2 | Any connection to the FitLoop web app: accounts, API, stored activity, team challenges | Not in the request |
-| NG3 | Skip or "done" buttons, and any record of whether the exercise was done | Not in the request. Start and Snooze were excluded here until the owner asked for them on 2026-12-30 (F7) |
+| NG2 | Any connection to the FitLoop web app: accounts, API, stored activity, team challenges | Not in the request. *(Replaced in part by `docs/TRD/connect-website.md` on 2026-12-30: recording a confirmed completion is now allowed; reading account data remains excluded.)* |
+| NG3 | Skip or "done" buttons, and any record of whether the exercise was done | Not in the request. Start and Snooze were excluded here until the owner asked for them on 2026-12-30 (F7). *(Replaced in part by `docs/TRD/connect-website.md` on 2026-12-30: recording a confirmed completion via `/fitloop-done` is now allowed; Skip and reminder "done" buttons remain excluded.)* |
 | NG4 | Quiet hours, work hours or a daily limit on reminders | Not in the request |
 | NG5 | Asking Claude to write or choose the activity | The activities are a fixed list |
 | NG6 | Listing the plugin in Anthropic's public plugin directory | The owner asked for installation from GitHub |

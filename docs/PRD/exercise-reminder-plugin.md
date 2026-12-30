@@ -1,6 +1,6 @@
 # PRD: FitLoop exercise-reminder plugin for Claude Code
 
-**Version**: 1.2.0
+**Version**: 1.3.0
 **Status**: Draft
 **Created**: 2026-12-29
 **Last Updated**: 2026-12-30
@@ -34,6 +34,7 @@ question with that number explains it.
 | 1.1.1 | 2026-12-29 | The owner chose the repository: `Kapilbindal1/fitloop_plugin`, private and empty on this date. OQ-2 answered; F5 and R2 updated | Owner |
 | 1.1.2 | 2026-12-29 | The owner asked for all plugin work to happen in `Kapilbindal1/fitloop_plugin`. This document moved there. No requirement changed | Owner |
 | 1.2.0 | 2026-12-30 | Start and Snooze added as F7, replacing that part of NG3. AC-F1.6, AC-F1.7 and AC-F3.1 now allow for them | Owner, `/amend` |
+| 1.3.0 | 2026-12-30 | Added "replaced by" notes in §1.2, NG2, and NG3 pointing to `docs/PRD/connect-website.md` (recording completed exercises via a personal token and `/fitloop-done`) | CONN-D001 |
 
 ---
 
@@ -50,7 +51,7 @@ A Claude Code plugin called FitLoop. Every 45 minutes it shows "It's time for ex
 and a link to https://fitloop.whitenapp.cloud. It appears in the Claude Code session the owner is looking at. The activity changes each time, the interval can be changed, and the plugin
 installs on other computers from GitHub.
 
-It is separate from the FitLoop web app: it uses no FitLoop account, API or data.
+It is separate from the FitLoop web app: it uses no FitLoop account, API or data. *(Replaced in part by `docs/PRD/connect-website.md` on 2026-12-30: optionally recording a confirmed exercise to the FitLoop API with a personal token.)*
 
 ### 1.3 Value Proposition
 
@@ -90,8 +91,8 @@ The request describes no other users, so there are no personas. The journey is o
 | ID | Non-Goal | Rationale |
 |----|----------|-----------|
 | NG1 | Reminders while Claude Code is closed | A plugin's timers run only inside a session (§1.4). It would need a separate background program, which was not asked for |
-| NG2 | Any connection to the FitLoop web app: accounts, API, stored activity, team challenges | Not in the request |
-| NG3 | Skip or "done" buttons, and any record of whether the exercise was done | Not in the request. Start and Snooze were excluded here until the owner asked for them on 2026-12-30 (F7) |
+| NG2 | Any connection to the FitLoop web app: accounts, API, stored activity, team challenges | Not in the request. *(Replaced in part by `docs/PRD/connect-website.md` on 2026-12-30: recording a completed exercise through a personal token is now in scope; reading account data, totals, history or challenges remains excluded.)* |
+| NG3 | Skip or "done" buttons, and any record of whether the exercise was done | Not in the request. Start and Snooze were excluded here until the owner asked for them on 2026-12-30 (F7). *(Replaced in part by `docs/PRD/connect-website.md` on 2026-12-30: recording a finished exercise via `/fitloop-done` is now in scope; Skip and reminder "done" buttons remain excluded.)* |
 | NG4 | Quiet hours, work hours or a daily limit on reminders | Not in the request. The web app has quiet hours and a daily cap; see §8 |
 | NG5 | Asking Claude to write or choose the activity | Not in the request. The activities are a fixed list |
 | NG6 | Listing the plugin in Anthropic's public plugin directory | The owner asked for installation from GitHub |

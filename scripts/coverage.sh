@@ -32,3 +32,5 @@ run_cov() {
 
 run_cov "hooks/reminder.ts" "hooks/reminder.test.ts"
 run_cov "hooks/schedule.ts" "hooks/schedule.test.ts"
+run_cov "hooks/website.ts" "hooks/website.test.ts"
+run_cov "hooks/completion.ts" "hooks/completion.test.ts"
