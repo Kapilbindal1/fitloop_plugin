@@ -1,0 +1,34 @@
+[
+  {
+    "check": "consistency",
+    "id": "D9",
+    "line": "Stored as `plugin:<key>`, per user and not per token | A plugin key can never match a website one.",
+    "why": "False as specified. website:packages/contracts/src/activity-events.ts `IdempotencyKey` is `.regex(/^[A-Za-z0-9._:-]+$/)`, so POST /v1/activity-events accepts a client key `plugin:<uuid>`, which shares the (userId, idempotencyKey) space with the plugin's stored keys. Only the caller's own account is affected, but no task makes the website route refuse the prefix or makes the repeat lookup tell the two sources apart.",
+    "action": "check-reasoning",
+    "confidence": "high"
+  },
+  {
+    "check": "dependency",
+    "id": "CONN-F001",
+    "line": "CONN-F001 Dependencies: CONN-B001, CONN-B002, CONN-B003",
+    "why": "Edge CONN-F001 -> CONN-B003 consumes nothing: B003 adds columns and pairing inside ActivityEventsService; F001 calls only CONN-B001's three token routes, and its three privacy-claim rows are proven by CONN-B001 and CONN-B002 tests (section 3.4 table). CONN-F001 -> CONN-B001 (contracts) and -> CONN-B002 (tests the claim rows must cite) are real.",
+    "action": "drop-dependency",
+    "confidence": "high"
+  },
+  {
+    "check": "consistency",
+    "id": "D6",
+    "line": "`leaveSharedSpaces` also deletes them",
+    "why": "Contradicts existing UI copy that no task edits. website:apps/web/messages/en-US/profile.json `privacy.claim.deleteRestorable` says \"We keep your data with no time limit ... Sign up again with the same email to get it back. Your groups, organization and roles don't come back.\" Under D6 the connected computers (names and dates, which O2 treats as the person's own data in the export) are removed at closing and do not come back.",
+    "action": "check-reasoning",
+    "confidence": "medium"
+  },
+  {
+    "check": "buildability",
+    "id": "CONN-B001",
+    "line": "The authorization tests have an entry for each new route and pass",
+    "why": "Likely already failing before this work: website:apps/api/test/authorization-matrix/authorization-matrix.spec.ts test 'carries no result in their data export either' calls `readZipText` on the worker's export, but commit 1d86596 (#253) made that export a PDF (apps/worker/src/processors/account-export.ts `buildExportPdf`) and did not touch this spec; `readZipText` throws 'Not a ZIP archive'. Inferred from the code, not run.",
+    "action": "check-reasoning",
+    "confidence": "medium"
+  }
+]

@@ -1,0 +1,62 @@
+{
+  "task": "CONN-P001",
+  "date": "2026-12-30",
+  "claudeCodeVersion": "2.1.358",
+  "os": "linux",
+  "storageProbe": {
+    "installNotice": "2 userConfig options not yet set — run /plugin configure probe-conn@fitloop in Claude Code, or pass --config KEY=VALUE.",
+    "configureStdinNotice": "Configuration saved. Restart Claude Code to apply it.",
+    "tokenFilesFoundInIsolatedConfigDir": [
+      { "relativePath": ".credentials.json", "mode": "0o600" }
+    ],
+    "presentInSettingsJson": false,
+    "configureShowLeaksSecret": false
+  },
+  "interactiveConfigureMasking": {
+    "longPasteRendered": "**********************************************…",
+    "fullSecretVisible": false,
+    "lastCharsVisibleOnLongPaste": false
+  },
+  "reloadPlugins": {
+    "hooksReloadedCount": 0,
+    "moduleLastLoadTsChanged": false,
+    "restartRequired": true
+  },
+  "immediateCommandAndD24": {
+    "midTaskCommandExecutedImmediately": true,
+    "midTaskCommandDurationMs": 24.5,
+    "longTaskFinishedNormally": true,
+    "nextTurnCompletedNormally": true,
+    "idleIsTextDisplayOnly": {
+      "inNextEngineApiRequest": false,
+      "inSavedTranscriptJsonl": true
+    },
+    "midTaskIsTextDisplayOnly": {
+      "inNextEngineApiRequest": true
+    },
+    "toastWithEmptyReturn": {
+      "inNextEngineApiRequest": false,
+      "inSavedTranscriptJsonl": false
+    },
+    "d24Decision": "Use $.ui.toast(message, { timeoutMs: 60_000 }) and return {} (no text)"
+  },
+  "backgroundHttpFetch": {
+    "ok201": { "status": 201, "ok": true, "text": "{\"recorded\":true}" },
+    "redirect302Manual": { "status": 302, "ok": false, "followed": false },
+    "slowTimeout400ms": { "rejected": true, "errorKind": "aborted: no complete answer within 400ms" },
+    "unreachablePort": { "rejected": true, "errorKind": "failed: ECONNREFUSED" }
+  },
+  "tokenLeakChecks": {
+    "debugLogBytes": 117960,
+    "secretInDebugLog": false,
+    "siblingPluginHttpFetchHook": {
+      "sawEngineAuthRedacted": true,
+      "sawPluginAuthRedacted": false,
+      "siblingPluginSawPluginBearerToken": true
+    }
+  },
+  "ownerConfigUntouched": {
+    "settingsJsonSha256Unchanged": true,
+    "credentialsJsonSha256Unchanged": true
+  }
+}

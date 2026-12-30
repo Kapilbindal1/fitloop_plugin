@@ -1,0 +1,58 @@
+[
+  {
+    "check": "buildability",
+    "action": "unbuildable",
+    "confidence": "high",
+    "id": "CONN-D001",
+    "line": "The steps match the website dialog's and what CONN-P001 saw",
+    "why": "The dialog's three steps (TRD 3.4: `/plugin configure fitloop@fitloop`, the field name, 'Restart Claude Code') are built and merged by CONN-F001 (website, phase 2) before CONN-P001 (phase 3) tries whether that command and name work, whether entry is hidden and whether a restart is needed (the TRD's own Could Not Verify table). If P001 finds otherwise, no plugin task may edit website files, so D001 cannot make the two match. CONN-F001 declares no dependency on CONN-P001, although P001 needs nothing from the website (section 5.1)."
+  },
+  {
+    "check": "buildability",
+    "action": "confirm-wanted",
+    "confidence": "high",
+    "id": "CONN-T002",
+    "line": "against a website running on this computer, from a clean checkout of its `main`",
+    "why": "No task or prerequisite puts CONN-B001 to CONN-F001 on the website's `main`. Section 1.5 and CONN-T001 require approval in the issue and one PR each, not a merge, and merging needs the owner. Website `main` (5d3bf0d) today also lacks the uncommitted account-restore code (`git ls-tree main -- packages/db/src/account/leave.ts` returns nothing). A clean checkout of `main` has no token routes until those PRs are merged."
+  },
+  {
+    "check": "buildability",
+    "action": "check-reasoning",
+    "confidence": "medium",
+    "id": "CONN-T002",
+    "line": "from a clean checkout of its `main` (never the owner's working tree)",
+    "why": "A second checkout isolates code, not services. website:docker-compose.yml fixes `name: fitloop` and website:supabase/config.jsonc has `project_id: \"fitloop\"`; `docker compose ls` shows that project running from the owner's working-tree compose file. The documented `pnpm dev` runs `docker compose up -d --wait`, which from the clone would take over the owner's containers and volumes, and `db:migrate` against the default DATABASE_URL would migrate the owner's development database."
+  },
+  {
+    "check": "consistency",
+    "action": "check-reasoning",
+    "confidence": "medium",
+    "id": "CONN-D001",
+    "line": "In Claude Code, run `/plugin configure fitloop@fitloop`.",
+    "why": "README.md line 60 says `/plugin` does not run in the Claude desktop app, and D001 must make its steps match the dialog's. `claude plugin configure --help` (2.1.358, run) offers only showing options or reading them as JSON from stdin (`--values-stdin`), with no hidden prompt, so neither text gives a desktop-app user a way to enter the token hidden (AC-F3.3) other than opening a terminal session."
+  },
+  {
+    "check": "consistency",
+    "action": "check-reasoning",
+    "confidence": "low",
+    "id": "CONN-D001",
+    "line": "no sentence left says the plugin contacts nothing or keeps no record",
+    "why": "AC-F3.6 (and D001's own AC-F3.7 README) requires that without a token the plugin contacts nothing. Read literally, this criterion forbids the README from saying that true thing."
+  },
+  {
+    "check": "dependency",
+    "action": "drop-dependency",
+    "confidence": "medium",
+    "id": "CONN-D001",
+    "line": "CONN-D001 depends on CONN-B005",
+    "why": "D001 touches README.md and the two older plugin documents and consumes no file, schema or export that CONN-B005 creates: command name, setting title and messages are already fixed in TRD 3.4 and 3.7. What it does consume is CONN-P001's platform-notes.md ('what CONN-P001 saw'), which it gets today only through B005. The edge CONN-D001 -> CONN-P001 is the real one."
+  },
+  {
+    "check": "dependency",
+    "action": "drop-dependency",
+    "confidence": "low",
+    "id": "CONN-T002",
+    "line": "CONN-T002 depends on CONN-T001",
+    "why": "CONN-T001 creates a website Playwright spec; CONN-T002 does not run or read it. What T002 consumes is CONN-F001's code (dialog and Profile card) on the checkout it runs, plus CONN-B005 and CONN-D001. The edge is ordering only; it costs no extra wave under the current phase order."
+  }
+]

@@ -330,18 +330,36 @@ describe('repairFutureStart', () => {
 });
 
 describe('parseSchedule', () => {
-  test('keeps a valid exercise length and reads an older value without one', () => {
+  test('keeps a valid exercise length and id, and reads an older value without them', () => {
     expect(parseSchedule({ countFrom: 5, next: 1 })).toEqual({ countFrom: 5, next: 1 });
     expect(parseSchedule({ countFrom: 5, next: 1, exerciseMs: 120_000 })).toEqual({
       countFrom: 5,
       next: 1,
       exerciseMs: 120_000,
     });
+    expect(
+      parseSchedule({ countFrom: 5, next: 1, exerciseMs: 120_000, exerciseId: 'ex-1' }),
+    ).toEqual({
+      countFrom: 5,
+      next: 1,
+      exerciseMs: 120_000,
+      exerciseId: 'ex-1',
+    });
   });
 
-  test('treats an invalid exercise length as absent and an invalid schedule as missing', () => {
+  test('treats an invalid exercise length or id as absent and an invalid schedule as missing', () => {
     for (const exerciseMs of ['120000', -1, 0, Number.NaN, Number.POSITIVE_INFINITY, null, {}]) {
-      expect(parseSchedule({ countFrom: 5, next: 1, exerciseMs })).toEqual({ countFrom: 5, next: 1 });
+      expect(parseSchedule({ countFrom: 5, next: 1, exerciseMs, exerciseId: 'ex-1' })).toEqual({
+        countFrom: 5,
+        next: 1,
+      });
+    }
+    for (const exerciseId of ['', 42, null, {}]) {
+      expect(parseSchedule({ countFrom: 5, next: 1, exerciseMs: 120_000, exerciseId })).toEqual({
+        countFrom: 5,
+        next: 1,
+        exerciseMs: 120_000,
+      });
     }
     expect(parseSchedule(undefined)).toBeUndefined();
     expect(parseSchedule([])).toBeUndefined();
@@ -376,8 +394,23 @@ describe('start and snooze', () => {
   const claimed = { countFrom: 10_000_000, next: 5 };
   const now = 10_000_000 + 20_000;
 
-  test('start counts the exercise from now and keeps the position', () => {
+  test('start counts the exercise from now, keeps the position, and includes exerciseId when given', () => {
     expect(start({ schedule: claimed, claimed, now, exerciseMs: 2 * MIN })).toEqual({
+      countFrom: now,
+      next: 5,
+      exerciseMs: 2 * MIN,
+    });
+    expect(
+      start({ schedule: claimed, claimed, now, exerciseMs: 2 * MIN, exerciseId: 'uuid-1' }),
+    ).toEqual({
+      countFrom: now,
+      next: 5,
+      exerciseMs: 2 * MIN,
+      exerciseId: 'uuid-1',
+    });
+    expect(
+      start({ schedule: claimed, claimed, now, exerciseMs: 2 * MIN, exerciseId: '' }),
+    ).toEqual({
       countFrom: now,
       next: 5,
       exerciseMs: 2 * MIN,

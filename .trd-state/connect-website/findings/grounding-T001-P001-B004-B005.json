@@ -1,0 +1,50 @@
+[
+  {
+    "check": "consistency",
+    "action": "pick-one",
+    "confidence": "high",
+    "id": "CONN-B005",
+    "line": "Without a token nothing is ever sent and the existing tests pass unchanged",
+    "why": "hooks/register.test.ts:644, test 'Start counts the exercise down and the next interval begins when it ends', asserts the stored schedule with toEqual({ countFrom: startedAt, next: 1, exerciseMs: 2 * MIN }), an exact match. D16 and TRD 3.5 have Start write exerciseId into that schedule with no condition on a token, so the assertion fails once register.tsx passes the id. Either that assertion changes, or D16 says the id is written only when a token is in place."
+  },
+  {
+    "check": "buildability",
+    "action": "unbuildable",
+    "confidence": "high",
+    "id": "CONN-B004",
+    "line": "5 | The last started exercise ended with no session open | Closed before the end",
+    "why": "The only record of a started exercise that nobody saw finish is the shared schedule. hooks/schedule.ts scheduleOnJoin returns { countFrom: now, next } when now - lastSeenAt > intervalMs, and performCheck in hooks/register.tsx writes it on a session's first check (run from session.start). That write drops exerciseId, so after Claude Code has been closed longer than one interval (default 45 minutes) row 5 cannot be told from row 6, and the person who pressed Start is told 'Nothing to record yet. Press Start on a reminder'. Row 4's 'or no reminder has come since' has the same weakness if it is read from the schedule: the rewrite clears it although no reminder came. TRD 3.5 names no other place that keeps either fact."
+  },
+  {
+    "check": "consistency",
+    "action": "pick-one",
+    "confidence": "high",
+    "id": "CONN-B004",
+    "line": "interface Exercise { id; activityId; finishedAt; state; tokenId?; tries?; nextTryAt?; reason? }",
+    "why": "D25 says 'A message is marked as told before it is shown' and D17 removes entries only 'once nothing is left to send or tell', but the TRD 3.5 Exercise interface has no field that records told or not told, so two sessions could each show a 'Sent later' or 'Dropped' pop-up, against CONN-B005 'one message, in one session'. The 2.4 state diagram also says a Dropped entry is 'removed once the person is told', while D17 says removal is 24 hours after finishing; if it is removed when told, the command can no longer answer with the dropped text (3.7, 'also answer the command when that is the exercise's state')."
+  },
+  {
+    "check": "dependency",
+    "action": "drop-dependency",
+    "confidence": "high",
+    "id": "CONN-B004",
+    "line": "CONN-B004 depends on CONN-B002",
+    "why": "CONN-B004 writes only plugin files (hooks/completion.ts, hooks/website.ts, hooks/schedule.ts, hooks/reminder.ts, scripts/coverage.sh and tests). It imports and reads nothing CONN-B002 creates: the route, headers, body and answers are written in TRD 3.1, 3.3 and 3.6, and the 13 ids in Appendix B come from website:packages/db/seed/activities.v1.json, which exists today. The CONN-B004 -> CONN-B002 edge is narrative order."
+  },
+  {
+    "check": "buildability",
+    "action": "unbuildable",
+    "confidence": "high",
+    "id": "CONN-T001",
+    "line": "The three issues in §1.5 carry the owner's approval",
+    "why": "A Playwright test on the local stack (website:e2e/playwright.config.ts, global-setup) reads nothing from GitHub, so this acceptance criterion and the 'Serves AC-N3' mapping cannot be met or failed by the task's deliverable. It needs a named manual check (for example reading the three issues and their comments with gh) or has to move out of the test task. The issues also do not exist yet: TRD 1.5 says creating them needs the owner's go-ahead."
+  },
+  {
+    "check": "buildability",
+    "action": "check-reasoning",
+    "confidence": "medium",
+    "id": "CONN-P001",
+    "line": "Try, with a throwaway plugin and a fake token in a separate settings folder, what §1.2 assumes about Claude Code",
+    "why": "A new settings folder starts signed out: on Linux the sign-in is a file inside the settings folder (~/.claude/.credentials.json exists on this computer). Several of the notes' questions need real model turns (run during a long task; whether the next request or the transcript holds the command's answer), and the TRD does not say how the separate folder is signed in. The owner signing in there, or an API key, has to be named; copying the credential file is a credential action nobody has approved."
+  }
+]

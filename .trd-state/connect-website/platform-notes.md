@@ -1,0 +1,26 @@
+# Claude Code plugin API: live probe notes for connect-website (CONN-P001)
+
+**Date:** 2026-12-30  
+**Claude Code version:** `2.1.358`  
+**OS:** Linux  
+**Method:** Throwaway plugin (`probe-conn`) + observer plugin (`probe-observer`), using an isolated temporary `CLAUDE_CONFIG_DIR` for install/configure/storage checks and `--plugin-dir` in an isolated temporary working directory for live session checks. `~/.claude/settings.json` and `~/.claude/.credentials.json` were verified byte-identical (SHA-256 unchanged) before and after. No real token or secret was stored or logged in any evidence file.
+
+---
+
+## Summary of Findings
+
+| # | Question | Observed Result | Impact on Design |
+|---|----------|-----------------|------------------|
+| 1 | Is the token hidden while typed in `/plugin configure`, and is `fitloop@fitloop` the name to give it? | **Yes.** In `/plugin configure`, pasting a FitLoop-shaped token into a `sensitive: true` field rendered `**********************************************…` (`FULL_SECRET_VISIBLE: false`). `claude plugin install probe-conn@fitloop --scope user` printed `run /plugin configure probe-conn@fitloop in Claude Code`, confirming `<plugin>@<marketplace>` (`fitloop@fitloop`). Token was written only to `.credentials.json` (`0o600`), never to `settings.json`. `claude plugin configure <plugin>` showed `(optional, sensitive, set)` with no secret. | Matches D15, AC-F3.2, AC-F3.3, and dialog step 1. Note: the `sensitive` field in `/plugin configure` is edited directly when highlighted with `↓` (pressing `Enter` submits the form). |
+| 2 | Does a new token need a restart, or is `/reload-plugins` enough? Does a reload in an already-open session read the new token? | **Restart is required.** `claude plugin configure --values-stdin` prints `Configuration saved. Restart Claude Code to apply it.` Running `/reload-plugins` in a live session reported `0 hooks` reloaded and did not re-run `register()` or `session.start` (`last_load.ts` unchanged). An already-open session keeps its original `options.website_token` until restarted. | Confirms dialog step 3 ("Restart Claude Code") and validates D20 (`connection` tracking across sessions holding older tokens). |
+| 3 | Does an `immediate: true` command run at once during a long task, and does the task finish? | **Yes.** `/probe-done midtask` and `/probe-done toast` executed immediately (~25ms and ~57ms) while Claude was mid-turn streaming a 60-item list; the task finished normally and the subsequent turn completed normally. | Confirms `$.command.register({ name: 'fitloop-done', ..., immediate: true })` meets AC-F4.10. |
+| 4 | Does Claude's next request or the saved transcript contain the command's answer, idle and during a task? | **Idle `{ text, isTextDisplayOnly: true }`:** NOT in Claude's next API request (`bodyContainedIdleMarker: false`), **but IS written to the saved transcript JSONL** (`<local-command-stdout>`).<br>**Mid-task `{ text, isTextDisplayOnly: true }`:** **IS included in Claude's next API request** (`bodyContainedMidtaskMarker: true`).<br>**Toast (`$.ui.toast(...)` + `return {}`):** **NOT** in Claude's next API request (`bodyContainedToastMarker: false`) and **NOT** in the saved transcript (`0` occurrences). | **Settles D24 (fallback triggered):** `/fitloop-done` MUST answer via `$.ui.toast(message, { timeoutMs: 60_000 })` and return `{}` (no `text`), keeping replies out of both Claude's requests and the saved transcript in all states (idle and mid-task). |
+| 5 | Can the plugin send to a local test server from a background check (`$.clock.every`), and how do unreachable, redirect, and slow look? | **Yes.** Background `$.http.fetch` sent `POST` with `Authorization`, `Idempotency-Key`, JSON body, `redirect: 'manual'`, and `timeoutMs`:<br>- **201 `{"recorded":true}`:** resolves `{ status: 201, ok: true, text: '{"recorded":true}' }`.<br>- **302 with `redirect: 'manual'`:** resolves `{ status: 302, ok: false, headers: { location: '...' } }`; redirect target is never contacted.<br>- **Slow (> `timeoutMs`):** rejects with `HooksError: ... aborted: no complete answer within <N>ms` (socket closed promptly).<br>- **Unreachable port:** rejects promptly with `HooksError: ... failed: ECONNREFUSED: ...` (does not hang). | Confirms D19, D21, and `hooks/website.ts` error handling. |
+| 6 | Does the token appear in the debug log or to another plugin? | **Debug log (`--debug-file`):** **No** (0 occurrences in 117,960 bytes; logs only method, URL, status, duration, and char count).<br>**Another plugin hooking `http.fetch`:** **YES — unredacted!** A sibling plugin (`probe-observer`) with `on('http.fetch', ...)` received `originPlugin: "probe-conn"` with `authWasRedacted: false` and saw the full `Authorization: Bearer ...` header value. Claude Code only redacts `Authorization` to `"[redacted]"` on `originPlugin: "engine"` requests, not on plugin `$.http.fetch` calls. | **Owner decision (2026-12-30):** Accepted TR2 because the token is scoped solely to `POST /v1/plugin-completions` (cannot read or modify account data, D4/AC-F1.5) and can be revoked anytime; proceed with `CONN-B004`, `CONN-B005`, and `CONN-D001`, and document this limit in `README.md`. |
+
+---
+
+## Evidence
+
+Sanitized probe summary (no secrets or credentials):
+- `.trd-state/connect-website/evidence/live/CONN-P001/probe-summary.json`
