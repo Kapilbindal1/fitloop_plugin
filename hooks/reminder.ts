@@ -4,8 +4,9 @@ export interface Activity {
   how: string;
 }
 
-const HEADING = "It's time for exercise!";
-const LINK = 'https://fitloop.whitenapp.cloud';
+export const HEADING = "It's time for exercise!";
+export const LINK = 'https://fitloop.whitenapp.cloud';
+export const KEY_HINT = 'Keys: 1 Start, 2 Snooze';
 
 export const ACTIVITIES: readonly Activity[] = [
   {
@@ -75,11 +76,18 @@ export const ACTIVITIES: readonly Activity[] = [
   },
 ];
 
-export function reminderText(position: number): string {
+/** The activity at a rotation position, wrapping past either end of the list. */
+export function activityAt(position: number): Activity {
   const count = ACTIVITIES.length;
   const normalized = Number.isFinite(position)
     ? ((Math.trunc(position) % count) + count) % count
     : 0;
-  const activity = ACTIVITIES[normalized] ?? ACTIVITIES[0]!;
-  return `${HEADING} ${activity.name} (${activity.minutes} min) ${LINK} ${activity.how}`;
+  return ACTIVITIES[normalized] ?? ACTIVITIES[0]!;
+}
+
+/** Time left as mm:ss, rounding a part second up so 00:00 is never shown early. */
+export function formatRemaining(ms: number): string {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
 }

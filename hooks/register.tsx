@@ -1,20 +1,33 @@
-import type { EngineInterface, Register } from 'claude-code';
+import { atom, read, update } from 'claude-code';
+import type { EngineInterface, Register, Timer } from 'claude-code';
 
-import { reminderText } from './reminder';
+import { activityAt, formatRemaining, HEADING, KEY_HINT, LINK } from './reminder';
 import {
+  asRow,
   claim,
   intervalMinutes,
+  parseSchedule,
   repairFutureStart,
   scheduleOnJoin,
   SESSION_STALE_MS,
+  snooze,
+  start,
+  tickRow,
   type Focus,
+  type ReminderRow,
   type Schedule,
   type SessionRecord,
 } from './schedule';
 
+type Offer = Extract<ReminderRow, { kind: 'offer' }>;
+
 const CHECK_INTERVAL_MS = 5_000;
 const HEARTBEAT_INTERVAL_MS = 15_000;
-const TOAST_TIMEOUT_MS = 60_000;
+const ROW_TICK_MS = 1_000;
+
+// What is on screen lives in session state, so a plugin reload keeps it.
+const ROW = { plugin: 'fitloop', key: 'row' } as const;
+const rowAtom = atom(ROW, null);
 
 const SCHEDULE_KEY = 'schedule';
 const INTERVAL_KEY = 'interval';
@@ -33,6 +46,9 @@ interface RuntimeState {
   lastWrittenUsedAt: number | undefined;
   promptUsedPending: boolean;
   timerStarted: boolean;
+  rowTimer: Timer | undefined;
+  rowShows: number;
+  pressing: boolean;
 }
 
 interface StoredSessionPayload {
@@ -51,23 +67,6 @@ function parseFocus(value: unknown): Focus {
     return value;
   }
   return 'unknown';
-}
-
-function parseSchedule(value: unknown): Schedule | undefined {
-  if (!isRecord(value)) {
-    return undefined;
-  }
-  const countFrom = value.countFrom;
-  const next = value.next;
-  if (
-    typeof countFrom !== 'number' ||
-    !Number.isFinite(countFrom) ||
-    typeof next !== 'number' ||
-    !Number.isFinite(next)
-  ) {
-    return undefined;
-  }
-  return { countFrom, next };
 }
 
 function parseStoredInterval(value: unknown): number | undefined {
@@ -143,6 +142,118 @@ async function safeMarkSessionClosed(
     }
   } catch {
     // Drop on store failure; 15-second heartbeat timeout covers missed close writes.
+  }
+}
+
+async function tickShownRow($: EngineInterface, state: RuntimeState): Promise<void> {
+  const shows = state.rowShows;
+  // Read the row before the clock: a write landing in between fails `ifVersion`,
+  // so an older time is never applied to a newer row.
+  const held = await $.state.get(ROW);
+  const row = asRow(held.value);
+  const nextRow = tickRow(row, await $.clock.now());
+  if (nextRow !== row) {
+    await $.state.set(ROW, nextRow, { ifVersion: held.version });
+  }
+  if (nextRow === null && shows === state.rowShows) {
+    state.rowTimer?.cancel();
+    state.rowTimer = undefined;
+  }
+}
+
+async function safeTickRow($: EngineInterface, state: RuntimeState): Promise<void> {
+  try {
+    await tickShownRow($, state);
+  } catch {
+    // The next tick retries.
+  }
+}
+
+/** Runs the per-second timer, which stops itself once no row is showing. */
+function watchRow($: EngineInterface, state: RuntimeState): void {
+  state.rowShows += 1;
+  state.rowTimer ??= $.clock.every(ROW_TICK_MS, () => {
+    void safeTickRow($, state);
+  });
+}
+
+/** After a reload the row is still in state but its timer is gone. */
+async function resumeRow($: EngineInterface, state: RuntimeState): Promise<void> {
+  try {
+    if (asRow(await read($, rowAtom)) !== null) {
+      watchRow($, state);
+      await tickShownRow($, state);
+    }
+  } catch {
+    // The timer, if started, retries.
+  }
+}
+
+function isSameOffer(row: ReminderRow | null, offer: Offer): boolean {
+  return (
+    row?.kind === 'offer' && row.countFrom === offer.countFrom && row.next === offer.next
+  );
+}
+
+async function dismissOffer($: EngineInterface, offer: Offer): Promise<void> {
+  await update($, rowAtom, (row) => (isSameOffer(asRow(row), offer) ? null : row));
+}
+
+async function applyChoice(
+  $: EngineInterface,
+  state: RuntimeState,
+  offer: Offer,
+  choice: 'start' | 'snooze',
+): Promise<void> {
+  if (!isSameOffer(asRow(await read($, rowAtom)), offer)) {
+    return;
+  }
+  const now = await $.clock.now();
+  const held = await $.store.get(SCHEDULE_KEY, { isVersioned: true });
+  const position = offer.next - 1;
+  const exerciseMs = activityAt(position).minutes * 60_000;
+  const input = { schedule: parseSchedule(held.value), claimed: offer, now };
+  const chosen = choice === 'start' ? start({ ...input, exerciseMs }) : snooze(input);
+  if (chosen === undefined) {
+    await dismissOffer($, offer);
+    return;
+  }
+  const written = await $.store.set(SCHEDULE_KEY, chosen, { ifVersion: held.version });
+  if (!written.isSet) {
+    // Keep the row for another press, which finds out if the schedule has moved on.
+    return;
+  }
+  if (choice === 'snooze') {
+    await dismissOffer($, offer);
+    return;
+  }
+  await update($, rowAtom, () => ({
+    kind: 'countdown' as const,
+    position,
+    endsAt: now + exerciseMs,
+    totalMs: exerciseMs,
+    remainingMs: exerciseMs,
+  }));
+  watchRow($, state);
+}
+
+async function pressOption(
+  $: EngineInterface,
+  state: RuntimeState,
+  offer: Offer,
+  choice: 'start' | 'snooze',
+): Promise<void> {
+  // Set before the first await, so a second press cannot get in behind this one.
+  if (state.pressing) {
+    return;
+  }
+  state.pressing = true;
+  try {
+    await applyChoice($, state, offer, choice);
+  } catch {
+    // Store failure or lock: the row stays, so the person can press again.
+  } finally {
+    state.pressing = false;
   }
 }
 
@@ -328,7 +439,13 @@ async function performCheck($: EngineInterface, state: RuntimeState): Promise<vo
     ifVersion: held.version,
   });
   if (written.isSet) {
-    $.ui.toast(reminderText(freshSchedule.next), { timeoutMs: TOAST_TIMEOUT_MS });
+    const offer: Offer = {
+      kind: 'offer',
+      countFrom: freshClaim.countFrom,
+      next: freshClaim.next,
+    };
+    await update($, rowAtom, () => offer);
+    watchRow($, state);
   }
 }
 
@@ -358,6 +475,9 @@ export const register: Register = (on, options) => {
     lastWrittenUsedAt: undefined,
     promptUsedPending: false,
     timerStarted: false,
+    rowTimer: undefined,
+    rowShows: 0,
+    pressing: false,
   };
 
   on('session.start', ($, e, next) => {
@@ -368,7 +488,59 @@ export const register: Register = (on, options) => {
       });
     }
     void safeCheck($, state);
+    void resumeRow($, state);
     return next(e);
+  });
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    const row = asRow(await read($, rowAtom));
+    if (row === null || e.props.hasSurvey) {
+      return next(e);
+    }
+    const { Box, Button, Link, Text } = $.ui.resolve(e);
+
+    if (row.kind === 'countdown') {
+      const activity = activityAt(row.position);
+      return (
+        <Box key="fitloop-countdown" flexDirection="column">
+          <Text bold>
+            {activity.name}
+          </Text>
+          <Text>{`${formatRemaining(row.remainingMs)} left`}</Text>
+          <Text>{activity.how}</Text>
+        </Box>
+      );
+    }
+
+    const activity = activityAt(row.next - 1);
+    return (
+      <Box key="fitloop-offer" flexDirection="column">
+        <Text bold>
+          {HEADING}
+        </Text>
+        <Text>{`${activity.name} (${activity.minutes} min)`}</Text>
+        <Text>{activity.how}</Text>
+        <Link href={LINK} />
+        <Box flexDirection="row" flexWrap="wrap" gap={2}>
+          <Button
+            key="start"
+            label="Start"
+            hotkey="1"
+            variant="primary"
+            onPress={() => pressOption($, state, row, 'start')}
+          />
+          <Button
+            key="snooze"
+            label="Snooze"
+            hotkey="2"
+            onPress={() => pressOption($, state, row, 'snooze')}
+          />
+          <Text dimColor>
+            {KEY_HINT}
+          </Text>
+        </Box>
+      </Box>
+    );
   });
 
   on('state.set', { plugin: 'engine', key: 'focus' }, async ($, e, next) => {

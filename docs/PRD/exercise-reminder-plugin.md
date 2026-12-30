@@ -1,9 +1,9 @@
 # PRD: FitLoop exercise-reminder plugin for Claude Code
 
-**Version**: 1.1.2
+**Version**: 1.2.0
 **Status**: Draft
 **Created**: 2026-12-29
-**Last Updated**: 2026-12-29
+**Last Updated**: 2026-12-30
 **Author**: @product-manager
 **Stakeholders**: FitLoop owner
 **Checked against the conversation**: 2026-12-29, by a session-fidelity pass; no contradictions, weakenings or omissions (version 1.0.0). Not yet audited (`/audit-prd`)
@@ -33,6 +33,7 @@ question with that number explains it.
 | 1.1.0 | 2026-12-29 | Owner's answers from `/refine-prd`. Added: website address; reminders appear only in the session being looked at (AC-F1.4) and wait while the owner is in another app (AC-F1.5, AC-F1.6); reminders stay for 1 minute (AC-F1.7); 5-minute activities. Changed: one countdown shared by all sessions replaces one per session (AC-F1.3); invalid intervals use 45 minutes (AC-F4.4). Still open: the repository (OQ-2). Removed: the risk of duplicate reminders across sessions (old R4), now designed out | Owner, `/refine-prd` |
 | 1.1.1 | 2026-12-29 | The owner chose the repository: `Kapilbindal1/fitloop_plugin`, private and empty on this date. OQ-2 answered; F5 and R2 updated | Owner |
 | 1.1.2 | 2026-12-29 | The owner asked for all plugin work to happen in `Kapilbindal1/fitloop_plugin`. This document moved there. No requirement changed | Owner |
+| 1.2.0 | 2026-12-30 | Start and Snooze added as F7, replacing that part of NG3. AC-F1.6, AC-F1.7 and AC-F3.1 now allow for them | Owner, `/amend` |
 
 ---
 
@@ -90,7 +91,7 @@ The request describes no other users, so there are no personas. The journey is o
 |----|----------|-----------|
 | NG1 | Reminders while Claude Code is closed | A plugin's timers run only inside a session (§1.4). It would need a separate background program, which was not asked for |
 | NG2 | Any connection to the FitLoop web app: accounts, API, stored activity, team challenges | Not in the request |
-| NG3 | Start, snooze, skip or "done" buttons, and any record of whether the exercise was done | Not in the request |
+| NG3 | Skip or "done" buttons, and any record of whether the exercise was done | Not in the request. Start and Snooze were excluded here until the owner asked for them on 2026-12-30 (F7) |
 | NG4 | Quiet hours, work hours or a daily limit on reminders | Not in the request. The web app has quiet hours and a daily cap; see §8 |
 | NG5 | Asking Claude to write or choose the activity | Not in the request. The activities are a fixed list |
 | NG6 | Listing the plugin in Anthropic's public plugin directory | The owner asked for installation from GitHub |
@@ -116,8 +117,8 @@ through the whole day.
 - [ ] AC-F1.3: All open sessions share one countdown. Opening or restarting a session does not reset it: with 30 of 45 minutes gone, the reminder still comes 15 minutes later. The first ever reminder, and the first after Claude Code has been closed for longer than the interval, comes after one full interval. `[Owner, refine]`
 - [ ] AC-F1.4: With several sessions open, each reminder appears once, in the session the owner is looking at, and in no other. `[Owner, refine]`
 - [ ] AC-F1.5: If no Claude Code session is in view when a reminder falls due, it waits and appears when the owner returns to one. However many fell due meanwhile, only one appears. `[Owner, refine]`
-- [ ] AC-F1.6: After a late reminder, the next comes one full interval after it was shown. `[Derived: otherwise two could appear back to back]`
-- [ ] AC-F1.7: A reminder stays on screen for 1 minute. `[Owner, refine]`
+- [ ] AC-F1.6: After a late reminder, the next comes one full interval after it was shown, unless Start or Snooze was selected (F7). `[Derived: otherwise two could appear back to back]`
+- [ ] AC-F1.7: A reminder stays on screen for 1 minute, or until Start or Snooze is selected. `[Owner, refine; amend 2026-12-30]`
 - [ ] AC-F1.8: Where Claude Code cannot tell whether its window is in view, the reminder appears on time in the session used most recently. `[Assumed OQ-9]`
 
 **Dependencies**: None
@@ -144,7 +145,7 @@ as if it hadn't.
 to reach the website.
 
 **Acceptance Criteria**:
-- [ ] AC-F3.1: Every activity in the list is shown once before any is shown again, and two reminders in a row never show the same one. `[Derived: "rotate through different activities"]`
+- [ ] AC-F3.1: Every activity in the list is shown once before any is shown again, and two reminders in a row never show the same one, except that a snoozed activity comes back (AC-F7.4). `[Derived: "rotate through different activities"]`
 - [ ] AC-F3.2: Every reminder includes the link https://fitloop.whitenapp.cloud. `[Owner, refine]`
 - [ ] AC-F3.3: The rotation is shared by all sessions and carries on after a restart. `[Derived: one shared schedule needs one shared rotation]`
 - [ ] AC-F3.4: The activities are the 13 listed in Appendix A, each shown with its length and shortened to fit a reminder. `[Owner, refine: "2- and 5-minute ones"; leaving out the non-exercise ones derived]`
@@ -194,6 +195,23 @@ short steps.
 
 **Dependencies**: F1 to F5
 
+#### F7: Start or snooze
+**Priority**: P0
+**Description**: Each reminder offers two choices, Start and Snooze. Choosing neither is fine.
+
+**User Story**: As someone who sees a reminder, I want to start the exercise with a timer, or put it off, so that
+the next reminder fits what I did.
+
+**Acceptance Criteria**:
+- [ ] AC-F7.1: Every reminder shows a Start and a Snooze option, and the person can select either one. `[Owner, amend 2026-12-30]`
+- [ ] AC-F7.2: Start replaces the reminder with a visible countdown of the activity's own length, 2 or 5 minutes. `[Owner, amend 2026-12-30]`
+- [ ] AC-F7.3: After Start, the next interval begins when the countdown ends, in every open session. `[Owner, amend 2026-12-30]`
+- [ ] AC-F7.4: Snooze removes the reminder. The same activity comes back one full interval after Snooze was selected, using the interval the person has set. `[Owner, amend 2026-12-30; "after Snooze was selected" derived]`
+- [ ] AC-F7.5: If neither is selected, the reminder disappears after 1 minute and the next one, with the next activity, comes one full interval after it appeared. `[Owner, amend 2026-12-30]`
+- [ ] AC-F7.6: Selecting either option does not pause or change Claude's task and adds nothing to the conversation. `[Derived: AC-F2.2, AC-F2.3]`
+
+**Dependencies**: F1, F3, F4
+
 ---
 
 ## 5. Non-Functional Requirements
@@ -239,6 +257,12 @@ The owner stated no others.
 | AC-F6.1 | F6 | Real one-minute run with at least two different reminders | Observed, with evidence kept |
 | AC-F6.2 | F6 | One of them during a task that finishes normally | Observed, with evidence kept |
 | AC-F6.3 | F6 | Owner told what was not tested, and why | Read the report |
+| AC-F7.1 | F7 | Start and Snooze shown and selectable | Automated test + real session |
+| AC-F7.2 | F7 | Start runs a visible 2- or 5-minute countdown | Automated test + real session |
+| AC-F7.3 | F7 | Next interval begins when the countdown ends | Automated test |
+| AC-F7.4 | F7 | Snooze brings the same activity back after one interval | Automated test + real session |
+| AC-F7.5 | F7 | Neither: gone after 1 minute, next after a full interval | Automated test |
+| AC-F7.6 | F7 | Selecting changes nothing for Claude | Automated test |
 
 ### Non-Functional Acceptance Criteria
 
@@ -274,7 +298,7 @@ The owner stated no others.
 | While the owner is in another app: show it in the last-used session, or skip it | Rejected | The owner chose to have it wait | Waiting reminders prove annoying in use |
 | Hold a reminder until the current task ends | Rejected | The owner asked for it "even if Claude is in the middle of a task" | The owner asks for it |
 | Apply the web app's quiet hours and daily cap | Not adopted | Those rules were written for web-app reminders (`docs/PRD/fitloop.md`, F3). The owner asked here for a reminder every 45 minutes and named no exceptions | The owner is reminded at unwanted times |
-| Stop, or wait longer, after a reminder is closed ("no repeated pushes after dismissal", `docs/PRD/fitloop.md` NG8 and constitution Prohibited Pattern 12) | Not adopted | The next reminder is a new one on the schedule the owner asked for, not the closed one sent again. A closed reminder is never shown again early | The plugin gains a "not now" or snooze action |
+| Stop, or wait longer, after a reminder is closed ("no repeated pushes after dismissal", `docs/PRD/fitloop.md` NG8 and constitution Prohibited Pattern 12) | Not adopted | The next reminder is a new one on the schedule the owner asked for, not the closed one sent again. A closed reminder is never shown again early. Revisited 2026-12-30 when Snooze was added: a snoozed reminder waits a full interval, so this still holds | The owner asks for a shorter snooze |
 
 ### Confirmed grounding — do not re-litigate
 

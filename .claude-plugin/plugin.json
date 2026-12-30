@@ -2,10 +2,11 @@
   "name": "fitloop",
   "displayName": "FitLoop",
   "description": "Reminds you to take a short exercise break while working in Claude Code.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "FitLoop"
   },
+  "types": "./types/index.d.ts",
   "engines": {
     "claude-code": ">=2.1.358"
   },

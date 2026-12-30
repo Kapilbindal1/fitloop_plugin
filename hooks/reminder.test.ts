@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing';
 
-import { ACTIVITIES, reminderText } from './reminder';
+import { ACTIVITIES, activityAt, formatRemaining, HEADING, KEY_HINT, LINK } from './reminder';
 
 const EXPECTED_ACTIVITIES = [
   {
@@ -70,9 +70,6 @@ const EXPECTED_ACTIVITIES = [
   },
 ] as const;
 
-const LINK = 'https://fitloop.whitenapp.cloud';
-const HEADING = "It's time for exercise!";
-
 describe('ACTIVITIES', () => {
   test('contains exactly the 13 PRD Appendix A activities with matching names, lengths, and text', () => {
     expect(ACTIVITIES.length).toBe(13);
@@ -81,39 +78,44 @@ describe('ACTIVITIES', () => {
 
   test('contains no medical, weight-loss, or shaming wording', () => {
     const forbidden = /\b(burn|calories|weight|fat|skinny|lazy|guilt|shame|cure|treat|diagnos|prescrib|medical|disease|pain)\b/i;
-    for (let i = 0; i < ACTIVITIES.length; i += 1) {
-      const msg = reminderText(i);
-      expect(forbidden.test(msg)).toBe(false);
+    for (const activity of ACTIVITIES) {
+      expect(forbidden.test(`${HEADING} ${activity.name} ${activity.how} ${KEY_HINT}`)).toBe(false);
     }
   });
 });
 
-describe('reminderText', () => {
-  test('produces exact word-for-word format with heading, activity, length, link, then how-to', () => {
-    for (let i = 0; i < EXPECTED_ACTIVITIES.length; i += 1) {
-      const expected = EXPECTED_ACTIVITIES[i]!;
-      const msg = reminderText(i);
-      const exact = `${HEADING} ${expected.name} (${expected.minutes} min) ${LINK} ${expected.how}`;
-      expect(msg).toBe(exact);
-      expect(msg.indexOf(HEADING)).toBe(0);
-      expect(msg.indexOf(LINK)).toBeLessThan(msg.indexOf(expected.how));
-    }
+describe('reminder content', () => {
+  test('keeps the heading and the website address word for word', () => {
+    expect(HEADING).toBe("It's time for exercise!");
+    expect(LINK).toBe('https://fitloop.whitenapp.cloud');
+    expect(KEY_HINT).toContain('1');
+    expect(KEY_HINT).toContain('2');
   });
 
   test('shows 13 different activities in a row and repeats the first on the 14th', () => {
     const seen = new Set<string>();
     for (let i = 0; i < 13; i += 1) {
-      seen.add(reminderText(i));
+      seen.add(activityAt(i).name);
     }
     expect(seen.size).toBe(13);
-    expect(reminderText(13)).toBe(reminderText(0));
-    expect(reminderText(26)).toBe(reminderText(0));
-    expect(reminderText(14)).toBe(reminderText(1));
+    expect(activityAt(13)).toBe(activityAt(0));
+    expect(activityAt(26)).toBe(activityAt(0));
+    expect(activityAt(14)).toBe(activityAt(1));
   });
 
   test('handles negative and non-finite positions safely', () => {
-    expect(reminderText(-1)).toBe(reminderText(12));
-    expect(reminderText(Number.NaN)).toBe(reminderText(0));
-    expect(reminderText(Number.POSITIVE_INFINITY)).toBe(reminderText(0));
+    expect(activityAt(-1)).toBe(activityAt(12));
+    expect(activityAt(Number.NaN)).toBe(activityAt(0));
+    expect(activityAt(Number.POSITIVE_INFINITY)).toBe(activityAt(0));
+  });
+
+  test('writes the time left as mm:ss, rounding a part second up', () => {
+    expect(formatRemaining(300_000)).toBe('05:00');
+    expect(formatRemaining(120_000)).toBe('02:00');
+    expect(formatRemaining(61_000)).toBe('01:01');
+    expect(formatRemaining(59_001)).toBe('01:00');
+    expect(formatRemaining(1)).toBe('00:01');
+    expect(formatRemaining(0)).toBe('00:00');
+    expect(formatRemaining(-5_000)).toBe('00:00');
   });
 });

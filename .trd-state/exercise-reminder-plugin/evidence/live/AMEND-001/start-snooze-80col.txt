@@ -1,0 +1,65 @@
+== offer2
+    Claude Code v2.1.358
+  Opus 5.6  Claude Ultra
+       /tmp/claude-1000/s/677980859533/scratchpad/live/work
+It's time for exercise!                                                     [-]
+Seated shoulder rolls (2 min)
+Roll your shoulders back five times, then forward five times.
+https://fitloop.whitenapp.cloud
+[ Start ]  [ Snooze ]  Keys: 1 Start, 2 Snooze
+oTry "refactor <filepath>"
+   auto mode on (shift+tab to cycle)   1 agent
+== after-snooze
+    Claude Code v2.1.358
+  Opus 5.6  Claude Ultra
+       /tmp/claude-1000/s/677980859533/scratchpad/live/work
+oTry "refactor <filepath>"
+   auto mode on (shift+tab to cycle)   1 agent
+== offer-returned
+    Claude Code v2.1.358
+  Opus 5.6  Claude Ultra
+       /tmp/claude-1000/s/677980859533/scratchpad/live/work
+It's time for exercise!                                                     [-]
+Seated shoulder rolls (2 min)
+Roll your shoulders back five times, then forward five times.
+https://fitloop.whitenapp.cloud
+[ Start ]  [ Snooze ]  Keys: 1 Start, 2 Snooze
+oTry "refactor <filepath>"
+   auto mode on (shift+tab to cycle)   1 agent
+== countdown1
+    Claude Code v2.1.358
+  Opus 5.6  Claude Ultra
+       /tmp/claude-1000/s/677980859533/scratchpad/live/work
+Seated shoulder rolls                                                       [-]
+02:00 left
+Roll your shoulders back five times, then forward five times.
+oTry "refactor <filepath>"
+   auto mode on (shift+tab to cycle)   1 agent
+== countdown2
+    Claude Code v2.1.358
+  Opus 5.6  Claude Ultra
+       /tmp/claude-1000/s/677980859533/scratchpad/live/work
+Seated shoulder rolls                                                       [-]
+01:57 left
+Roll your shoulders back five times, then forward five times.
+oTry "refactor <filepath>"
+   auto mode on (shift+tab to cycle)   1 agent
+== offer-after-exercise
+    Claude Code v2.1.358
+  Opus 5.6  Claude Ultra
+       /tmp/claude-1000/s/677980859533/scratchpad/live/work
+It's time for exercise!                                                     [-]
+Standing calf raises (5 min)
+Hold your desk and rise slowly onto your toes ten times. Rest, then do two
+more rounds.
+https://fitloop.whitenapp.cloud
+[ Start ]  [ Snooze ]  Keys: 1 Start, 2 Snooze
+oTry "refactor <filepath>"
+   auto mode on (shift+tab to cycle)   1 agent
+== countdown end
+last countdown: 120.2 00:01 left; row gone at +120.8s
+next reminder at +184.8s
+It's time for exercise!                                                     [-]
+Standing calf raises (5 min)
+[ Start ]  [ Snooze ]  Keys: 1 Start, 2 Snooze
+{'countFrom': 1798605934547, 'next': 2} age_s 0.7

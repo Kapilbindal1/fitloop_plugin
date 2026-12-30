@@ -1,11 +1,11 @@
 # TRD: FitLoop exercise-reminder plugin for Claude Code
 
-**Version**: 1.0.4
+**Version**: 1.1.0
 **Status**: Draft
 **Created**: 2026-12-29
-**Last Updated**: 2026-12-29
+**Last Updated**: 2026-12-30
 **Author**: @technical-architect
-**Source PRD**: [docs/PRD/exercise-reminder-plugin.md](../PRD/exercise-reminder-plugin.md) (version 1.1.2, not yet audited)
+**Source PRD**: [docs/PRD/exercise-reminder-plugin.md](../PRD/exercise-reminder-plugin.md) (version 1.2.0, not yet audited)
 **Task ID Prefix**: EXER
 
 How platform claims are marked: **[ran]** was tried on 2026-12-29 with Claude Code 2.1.358, using a throwaway
@@ -27,6 +27,7 @@ part of the plugin.
 | 1.0.2 | 2026-12-29 | The owner chose `Kapilbindal1/fitloop_plugin` (OQ-2). EXER-I001 now names it, and it becomes the plugin's home once published. The two tasks stay deferred: one needs a go-ahead to push, the other a second computer | Owner; main session |
 | 1.0.3 | 2026-12-29 | The owner asked for all plugin work to happen in `Kapilbindal1/fitloop_plugin` (`/home/innow8/fitloop_plugin`). The plugin is built at the root of that repository, not in a folder of the product repository. Coverage (D13, EXER-P002) uses Node's own test runner, because the product's Jest setup is not here. EXER-I001 is now a push, not a copy | Owner; main session |
 | 1.0.4 | 2026-12-29 | Audit against the PRD. Manifest fields completed (§3.4). Rules added for `/clear` (§3.3), a clock moved back (§3.2) and old session records (D6). The live test now covers a restart and names the 45-minute wait. EXER-T001 no longer waits for the README. Two questions added for the owner (TOQ-6, TOQ-7) | `/audit-trd` |
+| 1.1.0 | 2026-12-30 | Start and Snooze added (AMEND-001, D14, D15). The reminder moves from a toast to the band above the prompt (D2). NG3 narrowed to match the PRD | Owner, `/amend` |
 
 ---
 
@@ -79,7 +80,8 @@ Test coverage objectives are in §6.
 The plugin is a small TypeScript module that Claude Code loads into each session. Every 5 seconds, each session
 checks a small file that all sessions share. The file holds when the current countdown started and which activity
 is next. When a reminder is due, the session in view claims it by updating that file. The file accepts only one
-such update, so only one session shows the reminder. It appears as Claude Code's own pop-up message (a "toast").
+such update, so only one session shows the reminder. It appears in a row above the prompt, with
+Start and Snooze options.
 
 Deciding whether to show a reminder is a plain function with no access to Claude Code. This follows the
 project's rule that rules-first logic is pure. A thin adapter reads the clock, the window state and the shared
@@ -93,7 +95,7 @@ package.
 | ID | Decision | Choice | Serves Objective | Rationale | Alternatives Considered |
 |----|----------|--------|------------------|-----------|------------------------|
 | D1 | Where the code lives | The root of `Kapilbindal1/fitloop_plugin` | AC-F5.1 | The owner's instruction, 2026-12-29. Claude Code can install straight from it | Building in the product repository and copying: rejected by the owner. A subfolder: adds nothing while the repository holds one plugin. Revisit if it ever holds a second |
-| D2 | How the reminder is shown | `$.ui.toast(text, { timeoutMs: 60000 })` | AC-F1.7, AC-F2.1, AC-F2.2, AC-F2.3 | It leaves the conversation and Claude untouched and needs no answer [docs]. 60,000 ms is also the longest Claude Code allows [docs], so 1 minute just fits | A band above the prompt (`AbovePrompt`): offers a real link element and no one-line limit, but moves the screen and needs its own hide timer. Revisit if the live test shows toasts cut short or missed. A system notification: not asked for |
+| D2 | How the reminder is shown | A row in the band above the prompt (`AbovePrompt`), removed by the plugin after 60 seconds | AC-F1.7, AC-F2.1, AC-F2.2, AC-F2.3, AC-F7.1 | It can hold buttons, wraps, and has a real link element. It leaves the conversation and Claude untouched [docs] | A toast, used until 2026-12-30: it cannot hold a choice, and the live test showed the how-to cut short. A pane: takes more of the screen and can take the keyboard |
 | D3 | How time is kept | Each session checks every 5 seconds whether `countFrom + interval` has passed | AC-F1.1, AC-F1.3, AC-F4.2, AC-F4.4 | A check copes with other sessions, a changed interval, sleep, and an interval of any length. The cost is that a reminder can be up to 5 seconds late | One long timer per reminder: must be cancelled whenever another session shows a reminder or the setting changes. Revisit if checking has a visible cost |
 | D4 | How one reminder is shown once | The session claims it with a conditional write (`ifVersion`) to the shared store, and shows it only if the write succeeded | AC-F1.4, AC-F3.3, AC-F1.6 | The store decides one winner across sessions [docs]. The same write restarts the countdown and moves to the next activity, so they cannot disagree. A crash between the write and the message loses one reminder, which is better than showing two | A lock file, or one "leader" session: both need recovery when a session dies. Revisit if the live test shows a duplicate |
 | D5 | Which session may show it | In view: shows. Not in view: waits. Unknown: shows only if no open session says it is in view and this is the most recently used of the unknown ones | AC-F1.4, AC-F1.5, AC-F1.8 | Uses Claude Code's `focus` value (`focused`, `blurred`, `unknown`) [docs]. A missing value counts as unknown. A session known to be out of view is never chosen | Always the last-used session: breaks AC-F1.5 where focus is known. Revisit if focus proves unreliable in the owner's terminal |
@@ -101,10 +103,12 @@ package.
 | D7 | Type of the interval setting | A **text** setting, `interval_minutes`, default `"45"`, turned into a number by the plugin | AC-F4.1, AC-F4.3, AC-F4.4 | With a number setting, a stored non-number stops the whole plugin loading [ran], which breaks AC-F4.4. With a text setting, `"abc"` reaches the plugin, which uses 45 [ran]. A row appears in `/config` [docs] | Number setting with a minimum: rejected for the reason given. A `/fitloop` command: more to build and learn. Revisit if Claude Code falls back to the default on bad values |
 | D8 | How every open session follows a changed interval | The interval in force is kept in the shared store. A session writes it when it loads and when it hears the setting change. All sessions read it from there | AC-F4.2, AC-F1.3 | Two sessions using different intervals for one countdown would disagree about when it ends. The documentation does not say that an installed plugin reloads in every open session after a change | Use only the value each session loaded with: stale sessions would keep the old interval. Revisit if reload in all sessions is confirmed |
 | D9 | Rotation | A fixed order of 13, mixing 2- and 5-minute and seated and standing activities. The store holds the next position | AC-F3.1, AC-F3.3 | A fixed cycle meets both parts of AC-F3.1 with one number | Shuffle each round: needs the shuffled order stored and a check where rounds meet. Revisit if the order feels stale |
-| D10 | Order of the message | Heading, activity and length, link, then the how-to sentence | AC-F1.2, AC-F3.2, AC-F3.4 | In the classic terminal display a toast is one line [docs], so the how-to is the first part lost if it is cut. The link is not safe on a narrow window: up to the end of the link the message is 76 to 93 characters, over 80 for 11 of the 13 activities | How-to before link: reads better but can lose the link. Revisit if the live test shows the full text always fits, or that the link is cut |
+| D10 | Order of the message | Heading, activity and length, how-to, link, then the two options, each on its own line | AC-F1.2, AC-F3.2, AC-F3.4, AC-F7.1 | The band wraps, so nothing is lost on a narrow window. Seen uncut at 80 columns on 2026-12-30 | Link before how-to, used until 2026-12-30: it protected the link in a toast, which was cut at the end |
 | D11 | Sessions with no screen | A session takes part only while it has somewhere to draw (`$.session.surfaces()` is not empty) | AC-F1.4 | A background `claude -p` run could otherwise claim a reminder nobody sees | Check `isInteractive` at start: false for sessions hosted by another app, which may still have a screen. Revisit if the desktop app shows no reminders |
 | D12 | Minimum Claude Code version | `engines` and the README both require the version the live test ran on (2.1.358 today) | AC-F5.4 | Mods need at least 2.1.287 [docs], but nothing says when each feature used here arrived. The tested version is the only one we can stand behind | 2.1.287: unproven. Revisit if a computer cannot be updated; run the tests on the older version first |
 | D13 | Measuring coverage | The two pure modules' tests also run under Node 22's own test runner with its coverage limit, through a small stand-in for `claude-code/testing` | QO-1 | `claude plugin test` has no coverage option [ran]. In a trial the same test file passed under both, and the Node run failed at 67% and passed at 100% against an 80% limit [ran]. Needs no packages | Jest, which `stack.md` names for unit tests: adds packages to a repository that otherwise has none (TOQ-7). No coverage figure: misses the constitution's floor. Revisit if the test kit gains coverage |
+| D14 | How an option is selected | Two buttons with the hotkeys `1` (Start) and `2` (Snooze) | AC-F7.1, AC-F2.2 | A digit typed into an empty prompt presses a band button; so does a click, or ctrl+x tab and then the key [docs]. Nothing takes the keyboard away from the person | Letters: they work only after the band is given the keyboard |
+| D15 | How Start and Snooze change the shared countdown | Start writes `{ countFrom: now, next, exerciseMs }`, and a reminder is due at `countFrom + exerciseMs + interval`. Snooze writes `{ countFrom: now, next: <the same position> }`. Each is a conditional write, made only if the schedule is still the one this reminder claimed | AC-F7.3, AC-F7.4, AC-F1.3 | One shared value keeps every session in step. The length is not a record of exercise: the next reminder overwrites it (NG3) | A `countFrom` in the future: `repairFutureStart` would undo it |
 
 **Inherited**: pure rules-first modules, test-first development and the coverage floors (`constitution.md`).
 **Departures from the parent plan** (product repository, `docs/TRD/fitloop-v2.md`): package layout (D1) and Postgres-based "do it
@@ -126,7 +130,7 @@ quiet hours, daily cap and suggestion timing do not apply (PRD §8).
 
 | System | Type | Direction | Notes |
 |--------|------|-----------|-------|
-| Claude Code | Plugin API | Both | Timer, store, window state, settings, toast |
+| Claude Code | Plugin API | Both | Timer, store, window state, settings, the band above the prompt |
 | GitHub | Plugin source | Out | Installation only, from `Kapilbindal1/fitloop_plugin` |
 | fitloop.whitenapp.cloud | Link in text | Out | The plugin itself makes no network request |
 
@@ -151,7 +155,10 @@ flowchart TD
     F -- no --> G
     G --> H{Did the claim succeed?}
     H -- no --> Z
-    H -- yes --> I[Show the toast for 1 minute]
+    H -- yes --> I[Show the reminder with Start and Snooze]
+    I -- Start --> J[Count down 2 or 5 minutes, then begin the next interval]
+    I -- Snooze --> K[Begin an interval now, keep the same activity]
+    I -- neither for 1 minute --> L[Remove the reminder]
 ```
 
 ### 2.2 Components
@@ -160,7 +167,7 @@ flowchart TD
 |------|----------------|------------|
 | `hooks/reminder.ts` | The 13 activities in order, and the message text | Nothing |
 | `hooks/schedule.ts` | Interval parsing and every timing and "which session" decision | Nothing |
-| `hooks/register.ts` | Connects those two to Claude Code | Both, and the plugin API |
+| `hooks/register.tsx` | Connects those two to Claude Code, and draws the reminder and the countdown | Both, and the plugin API |
 | `.claude-plugin/plugin.json` | Name, version, setting, minimum Claude Code version | |
 | `.claude-plugin/marketplace.json` | Lets Claude Code install from the repository | |
 | `README.md` | Install steps, changing the interval, limits | |
@@ -170,7 +177,7 @@ flowchart TD
 
 | Key | Value | Written when |
 |-----|-------|--------------|
-| `schedule` | `{ countFrom, next }`: when the countdown started (ms) and the position of the next activity | First use, after a long closure, when the clock was moved back, and at each claim. Always a conditional write |
+| `schedule` | `{ countFrom, next, exerciseMs? }`: when the countdown started (ms), the position of the next activity, and the length of an exercise that was started (D15) | First use, after a long closure, when the clock was moved back, at each claim, and at Start or Snooze. Always a conditional write |
 | `interval` | Minutes in force | A session loads, or the setting changes |
 | `session:<id>` | `{ focus, lastUsedAt, lastSeenAt, isOpen }` | On joining, on a change, every 15 seconds, and at session end |
 
@@ -180,15 +187,20 @@ Only session ids and times are stored. No prompt text, project name or exercise 
 
 ## 3. Technical Specifications
 
-### 3.1 Reminder text (`hooks/reminder.ts`)
+### 3.1 Reminder content (`hooks/reminder.ts`)
 
 ```typescript
 export interface Activity { name: string; minutes: 2 | 5; how: string }
 export const ACTIVITIES: readonly Activity[];
-export function reminderText(position: number): string;
+export const HEADING: string;   // "It's time for exercise!"
+export const LINK: string;      // "https://fitloop.whitenapp.cloud"
+export const KEY_HINT: string;  // "Keys: 1 Start, 2 Snooze"
+export function activityAt(position: number): Activity;
+export function formatRemaining(ms: number): string; // mm:ss, part seconds rounded up
 ```
 
-Format: `It's time for exercise! <name> (<minutes> min) https://fitloop.whitenapp.cloud <how>`
+The reminder row reads, one item to a line and wrapping: heading, `<name> (<minutes> min)`, how-to, the address as a
+link, then the Start and Snooze buttons with the key hint. The countdown row reads: name, `<mm:ss> left`, how-to.
 
 Names and lengths match PRD Appendix A and the product repository's `packages/db/seed/activities.v1.json`. The how-to sentences are
 shortened from that catalog's steps and have not been reviewed by the owner (TOQ-2). They appear in this order:
@@ -215,7 +227,8 @@ A position past the end wraps round, so a later version can change the list safe
 
 ```typescript
 export type Focus = 'focused' | 'blurred' | 'unknown';
-export interface Schedule { countFrom: number; next: number }
+export interface Schedule { countFrom: number; next: number; exerciseMs?: number }
+export type ReminderRow = FitloopRow; // the offer or countdown on screen, types/index.d.ts
 export interface SessionRecord {
   id: string; focus: Focus; lastUsedAt: number; lastSeenAt: number; isOpen: boolean;
 }
@@ -235,6 +248,24 @@ export function claim(input: {
 
 /** The schedule to write when the clock was moved back, or undefined to leave it alone. */
 export function repairFutureStart(input: { schedule: Schedule; now: number }): Schedule | undefined;
+
+/** The stored schedule, or undefined when its shape is wrong. */
+export function parseSchedule(value: unknown): Schedule | undefined;
+/** countFrom + (exerciseMs ?? 0) + intervalMs. */
+export function dueAt(schedule: Schedule, intervalMs: number): number;
+
+/** The schedule to write for a choice, or undefined when it has moved on from the claim. */
+export function start(input: {
+  schedule: Schedule | undefined; claimed: Schedule; now: number; exerciseMs: number;
+}): Schedule | undefined;
+export function snooze(input: {
+  schedule: Schedule | undefined; claimed: Schedule; now: number;
+}): Schedule | undefined;
+
+/** The stored row, or null when there is none or its shape is wrong. */
+export function asRow(value: unknown): ReminderRow | null;
+/** What the row should be at `now`: null when it is over. */
+export function tickRow(row: ReminderRow | null, now: number): ReminderRow | null;
 ```
 
 **Behaviour**
@@ -242,20 +273,28 @@ export function repairFutureStart(input: { schedule: Schedule; now: number }): S
   gives 45.
 - `scheduleOnJoin`: with no schedule, start one now at the first activity. `lastSeenAt` comes from the newest session
   record of all, closed and old ones included. If it is older than the interval, or there is none, restart the
-  countdown now and keep the rotation position. Otherwise change nothing.
-- `claim`: applies D5 once `countFrom + intervalMs` has passed. It returns `countFrom: now`, so the next reminder
+  countdown now and keep the rotation position. Otherwise change nothing. While a started exercise is still running,
+  change nothing however long the closure was.
+- `claim`: applies D5 once `dueAt` has passed. It writes no `exerciseMs`. It returns `countFrom: now`, so the next reminder
   is a full interval after this one was shown, however late that was.
 - `repairFutureStart`: a `countFrom` in the future means the computer's clock was moved back. It returns
   `countFrom: now` with the rotation position unchanged. The adapter saves that through the same conditional write
   and shows no reminder.
+- `parseSchedule`: `exerciseMs` is optional. Absent, as written by version 0.1.0, means 0, and an invalid value
+  counts as absent.
+- `start` and `snooze`: apply only while the stored `countFrom` and `next` are the ones the claim wrote. Snooze
+  writes `next - 1`, the position of the activity on screen (D15).
+- `tickRow`: an offer ends 60 seconds after its claim. A countdown's remaining time is read from the clock and it ends
+  at zero. Either ends if the clock was moved back past its start.
 - If a reminder fell due while Claude Code was closed for less than the interval, it appears when a session is
   next in view (TOQ-1).
 
-### 3.3 Adapter (`hooks/register.ts`)
+### 3.3 Adapter (`hooks/register.tsx`)
 
 | Claude Code event | What the plugin does |
 |-------|----------------------|
-| `session.start` | Starts the 5-second timer and one immediate check, without holding up the session |
+| `session.start` | Starts the 5-second timer and one immediate check, without holding up the session. Restarts the 1-second timer if a row is already on screen, as after a reload |
+| `ui.render` for `AbovePrompt` | Draws this session's reminder or countdown row from `$.state`. Passes the event on when there is nothing to show or a survey holds the band |
 | `state.set` for the engine's `focus` | Runs a check at once, so a waiting reminder appears on return |
 | `prompt.submit` | Only notes in memory that the person used this session; the next check saves it. Prompts from other agents, schedules or background tasks do not count |
 | `config.set` for `fitloop.interval_minutes` | Lets the change through, then saves the accepted value to `interval` |
@@ -270,6 +309,10 @@ export function repairFutureStart(input: { schedule: Schedule; now: number }): S
 - **`/clear` and resume** raise `session.end`, but the process goes on under a new session id, and after `/clear` no
   `session.start` follows [docs]. The timer keeps running and nothing is remembered as "closed". Each check reads the
   current session id, and writes an open record under it that keeps this session's last-used time.
+- The row on screen is kept in `$.state` (`fitloop.row`, contract in `types/index.d.ts`), so a reload keeps it. The
+  1-second timer runs only while there is one.
+- A press is applied once: a second press while one is in progress is ignored. A store failure or a refused write
+  leaves the row so the person can press again.
 - Checks never overlap within a session.
 - Routine checks use plain reads. The versioned read, which may itself write [docs], is used only just before a
   conditional write to `schedule`. The claim decision is made on that fresh value.
@@ -278,6 +321,7 @@ export function repairFutureStart(input: { schedule: Schedule; now: number }): S
 **Error handling**
 - A store read or write fails, for example because another session holds the lock: drop this check; the next retries.
 - The claim is refused because another session won: show nothing.
+- A press finds the schedule has moved on: remove the row and change nothing.
 - Stored data has an unexpected shape: treat it as missing.
 
 ### 3.4 Manifest
@@ -286,7 +330,7 @@ export function repairFutureStart(input: { schedule: Schedule; now: number }): S
 
 | File | Fields |
 |------|--------|
-| `plugin.json` | `name` `fitloop` (the platform asks for lower case), `displayName` `FitLoop`, `description`, `version`, `author` (`name`), `engines` (D12), `userConfig` |
+| `plugin.json` | `name` `fitloop` (the platform asks for lower case), `displayName` `FitLoop`, `description`, `version`, `author` (`name`), `engines` (D12), `types` (the contract for the on-screen row, `types/index.d.ts`), `userConfig` |
 | `userConfig.interval_minutes` (D7) | `type` `string`, `title` "Minutes between reminders", `description`, `default` `"45"` |
 | `marketplace.json` | `name` `fitloop`, `description`, `owner` (`name`), and `plugins` with the one plugin, source `./` |
 
@@ -353,6 +397,17 @@ Both tasks are listed under "Deferred by design" and are not started in a normal
    what was not tested, each with the reason. Every "Could Not Verify" row in the PRD and in this TRD gets one of
    those three answers. So does the default 45-minute wait: either it was really waited for, or it is listed as
    untested in a real session. A step that failed or could not be run is reported, not skipped.
+
+### 4.7 Amendments
+
+| Task ID | Description | Serves | Skills | Dependencies | Acceptance Criteria |
+|---------|-------------|--------|--------|--------------|---------------------|
+| AMEND-001 | Selectable Start and Snooze options on the reminder, a visible exercise countdown after Start, and the matching schedule changes — amendment, 2026-12-30 | AC-F7.1, AC-F7.2, AC-F7.3, AC-F7.4, AC-F7.5, AC-F7.6, D2, D14, D15 | `plugin-authoring` | EXER-B003, EXER-D001 | `claude plugin test` with a simulated clock shows: both options drawn when a reminder is due; Start shows a countdown of the activity's length and the next reminder comes one interval after it ends; Snooze removes the reminder and the same activity returns one interval later; neither removes it at 60 seconds and the next activity comes one interval after it appeared; a press after another session has moved the schedule on changes nothing; no conversation row is added. `scripts/coverage.sh` and `claude plugin validate --strict .` pass. Both options are selected once in a real session |
+
+**Grounding for AMEND-001**
+- **Touches:** `hooks/register.ts` (becomes `register.tsx`), `hooks/hooks.json`, `hooks/schedule.ts`, `hooks/reminder.ts`, their tests, `types/index.d.ts` (new), `.claude-plugin/plugin.json`, `README.md`
+- **Replaces:** the `$.ui.toast` call in `performCheck` and `TOAST_TIMEOUT_MS` [read]. The claim before it stays as it is.
+- **Watch for:** `repairFutureStart` treats a `countFrom` in the future as a clock fault [read], so the end of an exercise cannot be stored there. It is stored as a length instead (D15).
 
 ## Deferred by design
 
@@ -596,8 +651,8 @@ input, and makes no network request.
 
 ### 7.3 Contingency Plans
 
-**R1, TR1, TR2**: move the reminder to a band above the prompt, which can wrap and hold a real link. Only
-`register.ts` and its tests change.
+**R1, TR1, TR2**: done in AMEND-001. The reminder is now in the band above the prompt. A person who has collapsed
+that band does not see it.
 **R4**: if the owner's terminal reports nothing, AC-F1.8 already applies. If it reports wrongly, bring the choice
 back to the owner.
 
@@ -612,7 +667,7 @@ these categories.
 |--------|----------|-----------|
 | NG1 | Reminders while Claude Code is closed | Would need a separate background program, which was not asked for |
 | NG2 | Any connection to the FitLoop web app: accounts, API, stored activity, team challenges | Not in the request |
-| NG3 | Start, snooze, skip or "done" buttons, and any record of whether the exercise was done | Not in the request |
+| NG3 | Skip or "done" buttons, and any record of whether the exercise was done | Not in the request. Start and Snooze were excluded here until the owner asked for them on 2026-12-30 (F7) |
 | NG4 | Quiet hours, work hours or a daily limit on reminders | Not in the request |
 | NG5 | Asking Claude to write or choose the activity | The activities are a fixed list |
 | NG6 | Listing the plugin in Anthropic's public plugin directory | The owner asked for installation from GitHub |

@@ -112,3 +112,19 @@ Run commands: `claude plugin test .` (29/29 passing), `./scripts/coverage.sh` (`
 | 9 | The desktop app and VS Code count as having a screen, and what focus they report | **Not tested** | Neither app is available in this test environment. |
 | 10 | `engines` stops an older Claude Code from installing the plugin, and how it says so | **Not tested** | No older Claude Code binary is installed on this machine. |
 | — | **Default 45-minute wait (TRD §4.6 step 8)** | **Automated tests only / Not tested live** | Did not wait 45 real minutes in a live session. Verified at 1 minute and 5 minutes live, and at 45 and 90 simulated minutes in `hooks/register.test.ts`. |
+
+---
+
+## 7. Start and Snooze (AMEND-001, 2026-12-30)
+
+The reminder now appears in the band above the prompt, so findings 3 and 4 above describe the old toast. One real
+session, 80 columns wide, 1-minute interval, no task running. Evidence:
+`.trd-state/exercise-reminder-plugin/evidence/live/AMEND-001/start-snooze-80col.txt`.
+
+- **Seen live:** the whole reminder uncut; `2` on an empty prompt removes it and the same activity returns one
+  interval later; `1` starts a 2-minute countdown that updates on screen and clears at zero; the next reminder, with
+  the next activity, comes one interval after that.
+- **Automated tests only:** the reminder leaving at 60 seconds, a press after another session moved the schedule on,
+  a locked store, and a double press.
+- **Not tested:** mouse clicks and `ctrl+x` `tab`, the new band while Claude is mid-task, two real sessions during a
+  countdown, `/clear` during a countdown, and the desktop and VS Code apps.

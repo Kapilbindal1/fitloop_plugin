@@ -1,12 +1,20 @@
 import { describe, expect, test } from 'claude-code/testing';
 
 import {
+  asRow,
   claim,
   DEFAULT_INTERVAL_MINUTES,
+  dueAt,
   intervalMinutes,
+  OFFER_MS,
+  parseSchedule,
   repairFutureStart,
   scheduleOnJoin,
   SESSION_STALE_MS,
+  snooze,
+  start,
+  tickRow,
+  type ReminderRow,
   type SessionRecord,
 } from './schedule';
 
@@ -318,5 +326,150 @@ describe('repairFutureStart', () => {
         now,
       }),
     ).toBeUndefined();
+  });
+});
+
+describe('parseSchedule', () => {
+  test('keeps a valid exercise length and reads an older value without one', () => {
+    expect(parseSchedule({ countFrom: 5, next: 1 })).toEqual({ countFrom: 5, next: 1 });
+    expect(parseSchedule({ countFrom: 5, next: 1, exerciseMs: 120_000 })).toEqual({
+      countFrom: 5,
+      next: 1,
+      exerciseMs: 120_000,
+    });
+  });
+
+  test('treats an invalid exercise length as absent and an invalid schedule as missing', () => {
+    for (const exerciseMs of ['120000', -1, 0, Number.NaN, Number.POSITIVE_INFINITY, null, {}]) {
+      expect(parseSchedule({ countFrom: 5, next: 1, exerciseMs })).toEqual({ countFrom: 5, next: 1 });
+    }
+    expect(parseSchedule(undefined)).toBeUndefined();
+    expect(parseSchedule([])).toBeUndefined();
+    expect(parseSchedule({ countFrom: 'x', next: 1 })).toBeUndefined();
+    expect(parseSchedule({ countFrom: 1, next: Number.NaN })).toBeUndefined();
+  });
+});
+
+describe('dueAt', () => {
+  test('is one interval after the start, plus the exercise when one was started', () => {
+    expect(dueAt({ countFrom: 1_000, next: 0 }, DEFAULT_MS)).toBe(1_000 + DEFAULT_MS);
+    expect(dueAt({ countFrom: 1_000, next: 0, exerciseMs: 2 * MIN }, DEFAULT_MS)).toBe(
+      1_000 + 2 * MIN + DEFAULT_MS,
+    );
+  });
+
+  test('makes claim wait for the exercise, and a claim drops its length', () => {
+    const schedule = { countFrom: 10_000_000, next: 2, exerciseMs: 5 * MIN };
+    const due = 10_000_000 + 5 * MIN + DEFAULT_MS;
+    const self = makeSession({ id: 's1', lastSeenAt: due });
+    expect(
+      claim({ schedule, now: due - 1, intervalMs: DEFAULT_MS, self, others: [] }),
+    ).toBeUndefined();
+    expect(claim({ schedule, now: due, intervalMs: DEFAULT_MS, self, others: [] })).toEqual({
+      countFrom: due,
+      next: 3,
+    });
+  });
+});
+
+describe('start and snooze', () => {
+  const claimed = { countFrom: 10_000_000, next: 5 };
+  const now = 10_000_000 + 20_000;
+
+  test('start counts the exercise from now and keeps the position', () => {
+    expect(start({ schedule: claimed, claimed, now, exerciseMs: 2 * MIN })).toEqual({
+      countFrom: now,
+      next: 5,
+      exerciseMs: 2 * MIN,
+    });
+  });
+
+  test('snooze counts from now and goes back to the activity just shown', () => {
+    expect(snooze({ schedule: claimed, claimed, now })).toEqual({ countFrom: now, next: 4 });
+  });
+
+  test('both do nothing once the stored schedule has moved on or is gone', () => {
+    const moved = [
+      undefined,
+      { countFrom: claimed.countFrom + 1, next: claimed.next },
+      { countFrom: claimed.countFrom, next: claimed.next + 1 },
+    ];
+    for (const schedule of moved) {
+      expect(start({ schedule, claimed, now, exerciseMs: MIN })).toBeUndefined();
+      expect(snooze({ schedule, claimed, now })).toBeUndefined();
+    }
+  });
+});
+
+describe('scheduleOnJoin with a started exercise', () => {
+  const countFrom = 10_000_000;
+  const schedule = { countFrom, next: 3, exerciseMs: 5 * MIN };
+
+  test('leaves a running exercise alone even after a closure longer than the interval', () => {
+    expect(
+      scheduleOnJoin({ schedule, lastSeenAt: countFrom, now: countFrom + 3 * MIN, intervalMs: MIN }),
+    ).toBeUndefined();
+  });
+
+  test('restarts, without the length, once the exercise is over', () => {
+    const now = countFrom + 5 * MIN;
+    expect(scheduleOnJoin({ schedule, lastSeenAt: countFrom, now, intervalMs: MIN })).toEqual({
+      countFrom: now,
+      next: 3,
+    });
+  });
+
+  test('a clock moved back drops the length', () => {
+    expect(repairFutureStart({ schedule, now: countFrom - 1 })).toEqual({
+      countFrom: countFrom - 1,
+      next: 3,
+    });
+  });
+});
+
+describe('the row on screen', () => {
+  const offer: ReminderRow = { kind: 'offer', countFrom: 1_000_000, next: 1 };
+  const countdown: ReminderRow = {
+    kind: 'countdown',
+    position: 0,
+    endsAt: 1_000_000 + 2 * MIN,
+    totalMs: 2 * MIN,
+    remainingMs: 2 * MIN,
+  };
+
+  test('asRow accepts the two shapes and nothing else', () => {
+    expect(asRow(offer)).toBe(offer);
+    expect(asRow(countdown)).toBe(countdown);
+    for (const bad of [
+      undefined,
+      null,
+      7,
+      {},
+      { kind: 'other' },
+      { kind: 'offer', countFrom: '1', next: 1 },
+      { kind: 'offer', countFrom: 1 },
+      { ...countdown, endsAt: Number.NaN },
+      { ...countdown, totalMs: undefined },
+      { ...countdown, remainingMs: 'soon' },
+      { ...countdown, position: null },
+    ]) {
+      expect(asRow(bad)).toBe(null);
+    }
+  });
+
+  test('an offer lasts one minute, and goes if the clock moves back', () => {
+    expect(OFFER_MS).toBe(MIN);
+    expect(tickRow(offer, 1_000_000 + MIN - 1)).toBe(offer);
+    expect(tickRow(offer, 1_000_000 + MIN)).toBe(null);
+    expect(tickRow(offer, 999_999)).toBe(null);
+    expect(tickRow(null, 5)).toBe(null);
+  });
+
+  test('a countdown takes its remaining time from the clock and ends at zero', () => {
+    expect(tickRow(countdown, 1_000_000)).toBe(countdown);
+    expect(tickRow(countdown, 1_000_000 + 90_000)).toEqual({ ...countdown, remainingMs: 30_000 });
+    expect(tickRow(countdown, 1_000_000 + 2 * MIN)).toBe(null);
+    expect(tickRow(countdown, 1_000_000 + 9 * MIN)).toBe(null);
+    expect(tickRow(countdown, 999_999)).toBe(null);
   });
 });
